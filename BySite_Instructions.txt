@@ -1,0 +1,27 @@
+BYSITE EMAIL IMPORT - SETUP INSTRUCTIONS
+
+1. On your Windows PC, open IBM Notes and Excel desktop. In Notes, confirm that the BySite Reports folder contains an email with BySite in the subject.
+2. In Excel, save a blank workbook as BySite_Import.xlsm using the Excel Macro-Enabled Workbook format.
+3. Rename the worksheet BySite. Enter these headers in cells A1 through F1, in order: Device, Lot, Schedule, Wafer#, Insertion, Tester. Reserve column G for Notes Message ID.
+4. Press Alt+F11 and choose Insert > Module. Open BySite_VBA_Code.txt and paste the entire file into the module. If you previously pasted the BySite macros, update that module so each macro appears only once. Put Option Explicit on the first line.
+5. If you named the Notes folder differently, edit the FOLDER_NAME constant at the top of the code.
+6. Return to Excel. Press Alt+F8, select TestBySiteConnection, and click Run. Enter your Notes password if Notes prompts for it. The test should report that Excel found the folder.
+7. Press Alt+F8 again, select ImportBySiteEmails, and click Run. Compare the imported rows against the sample email, then save the workbook. You can hide column G to display only the six report fields. Keep the message IDs so future imports can skip messages already imported.
+
+SAMPLE EMAIL
+
+Subject: BySite Report - LOT12345
+
+Hi Team,
+
+Device   Lot        Schedule   Wafer#   Insertion   Tester
+DEV001   LOT12345   SCH10025   03       FT1         TSTR-08
+DEV001   LOT12345   SCH10025   07       FT1         TSTR-08
+
+Please review before release.
+Thanks,
+Test Engineering
+
+The sample should import two rows. The importer expects the six headers in this order and a contiguous group of rows separated by tabs or two or more spaces. Wafer numbers may contain one or two digits. Excel stores the fields as text so 03 stays 03. The importer reads the first matching report block per email.
+
+If the connection fails, note the stage and error number. If a report is skipped or has fewer rows than expected, compare its layout with the sample. Notes may convert a formatted table to text with different spacing or line breaks. The macros still need a live test in your Windows Notes and Excel setup.
