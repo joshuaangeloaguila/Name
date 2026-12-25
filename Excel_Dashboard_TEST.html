@@ -50,6 +50,9 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 .chip.static{padding:0 12px 0 0}
 .swatch{width:12px;height:12px;border-radius:2px;flex:none;display:inline-block}
 .chart{width:100%;min-height:240px;overflow-x:auto}
+.asof{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 6px;color:var(--muted);font-size:.9rem}
+.asof input[type=date]{min-height:34px;padding:2px 8px}
+.asof .note{margin-right:auto}
 .charttitle{display:block;width:100%;text-align:center;margin:0 0 10px;padding:4px 6px;border:1px solid transparent;border-bottom:1px dashed var(--line);border-radius:3px;background:none;font-family:var(--head);font-size:1.25rem;font-weight:600;color:var(--ink)}
 .charttitle::placeholder{color:var(--muted);font-weight:400}
 .charttitle:hover,.charttitle:focus{border-color:var(--line);background:var(--bg)}
@@ -135,6 +138,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .daytable td.multi{white-space:pre-line;min-width:130px}
 .daytable .lk{border:0;background:none;padding:0;min-height:0;color:var(--accent,#0F6E8C);text-align:center;text-decoration:underline;cursor:pointer;font:inherit}
 .rowedit{padding:3px 12px;font-size:.85rem;min-height:0}
+.matchnote.warn{border-left-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
 .matchnote{margin:6px 0 0;padding:8px 12px;border-left:4px solid var(--ok);background:var(--ok-bg);color:var(--ok);border-radius:2px;font-size:.9rem}
 .fgrid textarea{min-height:76px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font:inherit;font-weight:400;font-size:.95rem;width:100%;resize:vertical}
 .fgrid input,.fgrid select{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-weight:400;font-size:.95rem;width:100%}
@@ -185,6 +189,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div id="board" hidden>
     <div id="legend" aria-label="Device types. Pick a color or select a name to hide or show it."></div>
     <section class="panel">
+      <div class="asof">
+        <label for="asOf">Chart as of</label>
+        <input type="date" id="asOf" aria-label="Show the chart up to this date">
+        <button type="button" id="asOfToday" hidden>Back to today</button>
+      </div>
       <input id="chartTitle" class="charttitle" type="text" placeholder="Add a title for this chart" aria-label="Chart title" maxlength="120" autocomplete="off">
       <div class="chart" id="weekChart"></div>
       <div class="tablewrap summary" id="summary"></div>
@@ -238,6 +247,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <h2 id="addTitle">Add record</h2>
     <p class="sub" id="addSub"></p>
     <p class="matchnote" id="addMatch" hidden></p>
+    <p class="matchnote warn" id="addMissing" hidden></p>
     <div class="fgrid" id="fgrid"></div>
     <p id="formError" role="alert"></p>
     <div class="formactions">
@@ -266,13 +276,13 @@ const FIELDS = [
   {key:'usl',      label:'USL',                heads:['usl'],                           kind:'number'},
   {key:'lsl',      label:'LSL',                heads:['lsl'],                           kind:'number'},
   {key:'dut',      label:'DUT Tolerance',      heads:['duttolerance','durtolerance'],   kind:'number'},
-  {key:'probe',    label:'Probe Card',         heads:['probecard'],                     kind:'text', list:true},
-  {key:'reading',  label:'Fail Reading',       heads:['failreading'],                   kind:'mixed', wide:true, area:true},
-  {key:'tester',   label:'Tester',             heads:['tester'],                        kind:'text', list:true},
-  {key:'lot',      label:'Lot No.',            heads:['lotno'],                         kind:'text', list:true},
-  {key:'sbin',     label:'Sbin',               heads:['sbin'],                          kind:'mixed'},
-  {key:'wafer',    label:'Wafer',              heads:['wafer'],                         kind:'mixed'},
-  {key:'action',   label:'Corrective Action',  heads:['correctiveaction'],              kind:'text', list:true, wide:true},
+  {key:'probe',    label:'Probe Card',         heads:['probecard','probecardid'],                     kind:'text', list:true},
+  {key:'reading',  label:'Fail Reading',       heads:['failreading','failreadings','reading'],                   kind:'mixed', wide:true, area:true},
+  {key:'tester',   label:'Tester',             heads:['tester','testerid'],                        kind:'text', list:true},
+  {key:'lot',      label:'Lot No.',            heads:['lotno','lot','lotid','lotnumber'],                         kind:'text', list:true},
+  {key:'sbin',     label:'Sbin',               heads:['sbin','softbin'],                          kind:'mixed'},
+  {key:'wafer',    label:'Wafer',              heads:['wafer','waferid','waferno','wafernumber','wafernum','wafers'],                         kind:'mixed'},
+  {key:'action',   label:'Corrective Action',  heads:['correctiveaction','action'],              kind:'text', list:true, wide:true},
   {key:'status',   label:'Status',             heads:['status'],                        kind:'text', list:true}
 ];
 const FIELD = Object.fromEntries(FIELDS.map(f => [f.key, f]));
@@ -531,6 +541,15 @@ function toNumber(value) {
   if (typeof value === 'string' && value.trim() !== '') { const n = Number(value.replace(/,/g, '')); return isNaN(n) ? null : n; }
   return null;
 }
+let unknownHeaders = [];                         // header cells in the workbook that match none of the dashboard's columns
+function missingFields() { return source ? FIELDS.filter(f => !(f.key in source.columns)) : []; }
+function columnNote() {
+  const missing = missingFields();
+  if (!missing.length) return '';
+  return 'Not found in the workbook, so not in the form or the tables: ' + missing.map(f => f.label).join(', ') + '. ' +
+    (unknownHeaders.length ? 'Headers the dashboard did not recognize: ' + unknownHeaders.join(', ') + '. ' : '') +
+    'Rename the header in row 1 of the workbook to the exact name (for example Wafer), then click Refresh.';
+}
 function findColumns(rows) {
   for (let r = 0; r < Math.min(rows.length, 10); r++) {
     const keys = (rows[r] || []).map(headerKey);
@@ -541,7 +560,11 @@ function findColumns(rows) {
       else for (const head of field.heads) { index = keys.indexOf(head); if (index >= 0) break; }
       if (index >= 0) columns[field.key] = index;
     }
-    if ('device' in columns && 'date' in columns && 'test' in columns) return {row: r, columns};
+    if ('device' in columns && 'date' in columns && 'test' in columns) {
+      const claimed = new Set(Object.values(columns));
+      unknownHeaders = (rows[r] || []).map((v, i) => claimed.has(i) || v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim()).filter(Boolean);
+      return {row: r, columns};
+    }
   }
   return null;
 }
@@ -810,14 +833,33 @@ function buildXlsx(list) {                       // a new workbook from the reco
   ];
   return makeZip(files.map(([name, xml]) => [name, encoder.encode(xml)]));
 }
+/* ---------- reading the workbook safely ---------- */
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const fileChanged = e => !!e && (e.name === 'InvalidStateError' || e.name === 'NotReadableError');
+const CHANGED = 'The workbook changed on disk while the dashboard was reading it (Excel, OneDrive or another program saved it at that moment). Wait a few seconds and try again.';
+let loadedStamp = null;                          // lastModified:size of the workbook as last read, to notice changes made by other people
+async function readHandleFile() {               // gets the file again and retries when it changes underneath the read
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try { const file = await handle.getFile(); return {file, buffer: await file.arrayBuffer()}; }
+    catch (e) { if (!fileChanged(e)) throw e; await sleep(500 * (attempt + 1)); }
+  }
+  throw new Error(CHANGED);
+}
+async function readPickedFile(file) {           // a file chosen with the plain file picker is a snapshot: it cannot be read again after it changed
+  try { return await file.arrayBuffer(); }
+  catch (e) {
+    if (fileChanged(e)) throw new Error('This workbook was changed on disk after it was opened, so the browser no longer lets the dashboard read that copy. Click Connect workbook and choose the file again.');
+    throw e;
+  }
+}
 async function downloadWorkbook() {
   try {
     let blob;
     if (isDemo) blob = buildXlsx(records);
     else if (handle) {
       if (await handle.queryPermission({mode: 'read'}) !== 'granted' && await handle.requestPermission({mode: 'read'}) !== 'granted') throw new Error('Permission to read the workbook was not granted.');
-      blob = new Blob([await (await handle.getFile()).arrayBuffer()], {type: XLSX_TYPE});
-    } else if (lastFile) blob = new Blob([await lastFile.arrayBuffer()], {type: XLSX_TYPE});
+      blob = new Blob([(await readHandleFile()).buffer], {type: XLSX_TYPE});
+    } else if (lastFile) blob = new Blob([await readPickedFile(lastFile)], {type: XLSX_TYPE});
     else return;
     const name = 'Test_Log_' + dayInput(new Date()) + '.xlsx';
     const link = h('a', {href: URL.createObjectURL(blob), download: name});
@@ -850,8 +892,9 @@ function weekNumber(start) {
   return n;
 }
 const monthDay = d => d.toLocaleDateString('en-US', {month: 'short'});
+let chartAsOf = null;                            // null follows today; otherwise the last day the chart shows
 function makeBars() {
-  const today = dayStart(new Date());
+  const today = chartAsOf ? new Date(chartAsOf) : dayStart(new Date());
   const dailyStart = new Date(today); dailyStart.setDate(dailyStart.getDate() - 6);
   const monday = new Date(dailyStart); monday.setDate(monday.getDate() - ((monday.getDay() - weekSettings.start + 7) % 7));
   if (monday >= dailyStart) monday.setDate(monday.getDate() - 7);      // weeks that start before the daily bars
@@ -870,7 +913,7 @@ function makeBars() {
     const start = new Date(today); start.setDate(start.getDate() - i);
     const stop = new Date(start); stop.setDate(stop.getDate() + 1);
     bars.push({kind: 'day', start, stop, counts: new Map(), latest: i === 0,
-      label: start.getDate() + '-' + monthDay(start), sub: i === 0 ? 'Today' : start.toLocaleDateString('en-US', {weekday: 'short'}),
+      label: start.getDate() + '-' + monthDay(start), sub: i === 0 && !chartAsOf ? 'Today' : start.toLocaleDateString('en-US', {weekday: 'short'}),
       full: start.toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'})});
   }
   return bars;
@@ -1009,12 +1052,22 @@ function render() {
   }
   renderLegend(series, counts, bars[0].start);
   const weeks = bars.filter(b => b.kind === 'week');
+  updateAsOf(bars);
   updateWeekButton();
   lastView = {bars, series, counts};
   drawStack($('weekChart'), bars, series, 'Stacked bar chart of device type triggers for the last ' + weeks.length + ' weeks and the latest 7 days.');
   renderSummary(bars, series, counts);
   renderDay();
   renderSearch();
+}
+
+function updateAsOf(bars) {
+  const last = bars[bars.length - 1].start;
+  $('asOf').value = dayInput(last);
+  $('asOfToday').hidden = !chartAsOf;
+  const old = $('asOfNote');
+  if (old) old.remove();
+  if (chartAsOf) $('asOf').closest('.asof').prepend(h('span', {id: 'asOfNote', class: 'note'}, 'Showing the 4 weeks and 7 days up to ' + last.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) + '.'));
 }
 
 /* ---------- daily summary: the items recorded on one day ---------- */
@@ -1423,8 +1476,10 @@ function nextItemNumber(day) {
   return records.reduce((m, r) => r.date && dayKey(r.date) === key ? Math.max(m, r.n || 0) : m, 0) + 1;
 }
 let editing = null;                              // the record being edited, or null when adding
+let itemAuto = true;                             // true while the Item number is still the suggested one
 function openForm(editRec) {
   editing = editRec || null;
+  itemAuto = true;
   const present = new Set(source ? Object.keys(source.columns) : FIELDS.map(f => f.key));
   const grid = $('fgrid');
   grid.replaceChildren();
@@ -1445,6 +1500,8 @@ function openForm(editRec) {
   }
   const itemBox = $('f_n'), dateBox = $('f_date'), hint = $('addMatch');
   hint.hidden = true;
+  $('addMissing').textContent = columnNote();
+  $('addMissing').hidden = !columnNote();
   if (!editing && itemBox && dateBox) {
     /* Details shared by every test item of one Item are filled in once the Item number already exists for that day. */
     const SHARED = ['device', 'insertion', 'probe', 'tester', 'lot', 'wafer', 'action', 'status'];
@@ -1472,7 +1529,7 @@ function openForm(editRec) {
         filled.clear();
       }
     };
-    itemBox.addEventListener('input', () => { touched = true; applyMatch(); });
+    itemBox.addEventListener('input', () => { touched = true; itemAuto = false; applyMatch(); });
     dateBox.addEventListener('input', () => {
       const day = new Date(dateBox.value);
       if (!touched && !isNaN(day)) itemBox.value = String(nextItemNumber(day));
@@ -1532,17 +1589,32 @@ $('addForm').addEventListener('submit', async event => {
   try {
     if (handle && !isDemo) {
       if (await handle.requestPermission({mode: 'readwrite'}) !== 'granted') throw new Error('Permission to edit the workbook was not granted. Nothing was saved.');
-      const file = await handle.getFile();
-      const result = await appendRow(await file.arrayBuffer(), values, edit);
-      const writer = await handle.createWritable();
-      await writer.write(result.blob);
-      await writer.close();
+      /* Other people may save to the same workbook. Read the newest copy, apply this record to it, and only write if nobody
+         changed the file in the meantime; otherwise read again and redo it, up to 4 times. */
+      let result, renumbered = null;
+      for (let attempt = 0; ; attempt++) {
+        const {file, buffer} = await readHandleFile();
+        if (!edit && itemAuto && source && 'n' in source.columns && values.date) {
+          const fresh = (await recordsFromBuffer(buffer)).records, key = dayKey(values.date);
+          const next = fresh.reduce((m, r) => r.date && dayKey(r.date) === key ? Math.max(m, r.n || 0) : m, 0) + 1;
+          if (values.n !== next) { renumbered = {from: values.n, to: next}; values.n = next; }
+        }
+        result = await appendRow(buffer, values, edit);
+        const writer = await handle.createWritable();
+        await writer.write(result.blob);
+        const now = await handle.getFile();     // someone else (Excel, OneDrive, another person) saved while we worked: do not overwrite their changes
+        if (now.lastModified === file.lastModified && now.size === file.size) { await writer.close(); break; }
+        await writer.abort();
+        if (attempt >= 3) throw new Error('The workbook keeps being changed by someone else, so nothing was written. Wait a moment and try again.');
+        await sleep(400 * (attempt + 1));
+      }
       dialog.close();
       await readHandle();
       if (wasEditing) reopen();
-      notice((wasEditing ? 'Record updated in row ' : 'Record saved to row ') + result.row + ' of ' + source.name + '.', 'ok');
+      notice((wasEditing ? 'Record updated in row ' : 'Record saved to row ') + result.row + ' of ' + source.name + '.' +
+        (renumbered ? ' Item number ' + renumbered.from + ' had just been taken by someone else, so this record was saved as Item ' + renumbered.to + '.' : ''), 'ok');
     } else if (!isDemo && lastFile) {
-      const result = await appendRow(await lastFile.arrayBuffer(), values, edit);
+      const result = await appendRow(await readPickedFile(lastFile), values, edit);
       const name = lastFile.name.replace(/\.(xlsx|xlsm)$/i, '') + ' (updated).xlsx';
       download(result.blob, name);
       lastFile = new File([result.blob], name);
@@ -1564,12 +1636,37 @@ $('addForm').addEventListener('submit', async event => {
       notice((wasEditing ? 'Record changed' : 'Record added') + ' in the sample data on screen. It is not saved anywhere.', 'ok');
     }
   } catch (e) {
-    error.textContent = e.message || String(e);
+    error.textContent = fileChanged(e) ? CHANGED + ' Nothing was saved.' : e.message || String(e);
     saveButton.disabled = false;
   }
 });
 $('cancelAdd').addEventListener('click', () => dialog.close());
-$('add').addEventListener('click', () => openForm());
+async function reloadKeepingView() {            // re-reads the workbook without throwing the person out of what they are looking at
+  const view = {sel: selectedKey, dev: deviceFilter, site: siteFilter, q: $('q').value, from: cameFrom, hid: new Set(hidden)};
+  await readHandle(true);
+  hidden.clear(); view.hid.forEach(x => hidden.add(x));
+  $('q').value = view.q; selectedKey = view.sel; deviceFilter = view.dev; siteFilter = view.site; cameFrom = view.from;
+  render();
+}
+let refreshing = false;
+async function autoRefresh() {                  // picks up records that other people saved
+  if (refreshing || !handle || isDemo || document.hidden || dialog.open || $('weekDialog').open) return;
+  refreshing = true;
+  try {
+    if (await handle.queryPermission({mode: 'read'}) !== 'granted') return;
+    const file = await handle.getFile();
+    if (loadedStamp === file.lastModified + ':' + file.size) return;
+    await reloadKeepingView();
+    notice('The workbook was changed by someone else, so the dashboard reloaded it at ' + new Date().toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) + '.');
+  } catch (e) { /* the file is busy: try again at the next check */ }
+  finally { refreshing = false; }
+}
+setInterval(autoRefresh, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh(); });
+$('add').addEventListener('click', async () => {
+  if (handle && !isDemo && !refreshing) { refreshing = true; try { await reloadKeepingView(); } catch (e) { /* use what is on screen */ } finally { refreshing = false; } }
+  openForm();
+});
 
 /* ---------- loading data ---------- */
 function show(ready) { $('start').hidden = ready; $('board').hidden = !ready; for (const id of ['add', 'weekBtn', 'copy', 'download']) $(id).hidden = !ready; }
@@ -1588,24 +1685,27 @@ function apply(list, name, sheet, columns, demo) {
   if (demo) { /* test banner stays */ }
   else if (!list.length) notice('The workbook has the right columns but no records yet. Use Add record to enter the first one.', 'warn');
   else if (missing) notice(fmt(missing) + (missing === 1 ? ' record has' : ' records have') + ' no readable Trigger Date & Time. ' + (missing === 1 ? 'It is' : 'They are') + ' left out of the chart and the trend, but still counted in the search.', 'warn');
+  else if (columnNote()) notice(columnNote(), 'warn');
   else notice('');
   show(true);
   render();
 }
-async function ingest(file) {
-  notice('Reading ' + file.name + '...');
+async function ingest(file, buffer, quiet) {
+  if (!quiet) notice('Reading ' + file.name + '...');
   try {
-    const result = await recordsFromBuffer(await file.arrayBuffer());
+    const result = await recordsFromBuffer(buffer || await readPickedFile(file));
     apply(result.records, file.name, result.sheet, result.columns, false);
   } catch (error) {
     notice(error.message || String(error), 'error');
   }
 }
-async function readHandle() {
+async function readHandle(quiet) {
   if (await handle.queryPermission({mode: 'read'}) !== 'granted' && await handle.requestPermission({mode: 'read'}) !== 'granted') {
     throw new Error('Permission to read the workbook was not granted.');
   }
-  await ingest(await handle.getFile());
+  const {file, buffer} = await readHandleFile();
+  loadedStamp = file.lastModified + ':' + file.size;
+  await ingest(file, buffer, quiet);
 }
 const db = () => new Promise((resolve, reject) => {
   const open = indexedDB.open('device-dashboard', 1);
@@ -1666,6 +1766,14 @@ $('weekShift').addEventListener('input', () => {
   try { localStorage.setItem('dashboard-week-shift', String(weekSettings.shift)); } catch (e) {}
   render();
 });
+$('asOf').addEventListener('change', () => {
+  const v = $('asOf').value;
+  if (!v) { chartAsOf = null; render(); return; }
+  const [y, m, d] = v.split('-').map(Number), picked = new Date(y, m - 1, d);
+  chartAsOf = picked.getTime() === dayStart(new Date()).getTime() ? null : picked;
+  render();
+});
+$('asOfToday').addEventListener('click', () => { chartAsOf = null; render(); });
 $('weekBtn').addEventListener('click', () => $('weekDialog').showModal());
 $('weekDialog').addEventListener('click', event => { if (event.target === $('weekDialog')) $('weekDialog').close(); });
 updateWeekButton();
