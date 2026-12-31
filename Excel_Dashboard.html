@@ -1,0 +1,2687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device Trigger Dashboard</title>
+<style>
+:root{
+  --bg:#ECF0F1; --panel:#FFFFFF; --ink:#14232C; --muted:#5B6B75; --line:#CBD6DB; --grid:#E3EAED;
+  --accent:#0F5E73; --accent-ink:#FFFFFF; --warn:#8A4B00; --warn-bg:#FFF3DD; --bad:#9B2226; --bad-bg:#FCE9EA; --ok:#1F6B45; --ok-bg:#E4F4EB;
+  --head:"Bahnschrift","DIN Alternate","Avenir Next","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;letter-spacing:.01em}
+h1{font-size:1.55rem;line-height:1.15}
+h2{font-size:1.1rem}
+h3{font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 20px 40px}
+header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+#source{margin:4px 0 0;color:var(--muted);max-width:64ch}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:38px;padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#notice{margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--accent);background:var(--panel);border-radius:2px}
+#notice[data-kind=warn]{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+#notice[data-kind=error]{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+#notice[data-kind=ok]{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.empty{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:36px 24px}
+.empty h2{font-size:1.3rem;margin-bottom:6px}
+.empty p{margin:0 0 16px;max-width:58ch;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px 16px 14px;min-width:0;margin-bottom:16px}
+.sub{margin:2px 0 10px;color:var(--muted);font-size:.9rem}
+#legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:999px;background:var(--panel);overflow:hidden}
+.chip input[type=color]{width:34px;height:34px;padding:0;margin:0;border:0;background:none;cursor:pointer;flex:none}
+.chip input[type=color]::-webkit-color-swatch-wrapper{padding:9px}
+.chip input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+.chip input[type=color]::-moz-color-swatch{border:0;border-radius:3px}
+.chip button{border:0;border-radius:0;min-height:34px;padding:4px 14px 4px 2px;font-size:.9rem;background:none}
+.chip button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.chip .n{margin-left:8px;padding:0 8px;border-radius:999px;background:var(--grid);font-weight:700;font-size:.85rem}
+.chip.static{padding:0 12px 0 0}
+.swatch{width:12px;height:12px;border-radius:2px;flex:none;display:inline-block}
+.chart{width:100%;min-height:240px;overflow-x:auto}
+.asof{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 6px;color:var(--muted);font-size:.9rem}
+.asof input[type=date]{min-height:34px;padding:2px 8px}
+.asof .note{margin-right:auto}
+.asof select{min-height:34px;padding:2px 8px}
+.asofset{display:inline-flex;gap:8px;align-items:center}
+.asofset[hidden]{display:none}
+.charttitle{display:block;width:100%;text-align:center;margin:0 0 10px;padding:4px 6px;border:1px solid transparent;border-bottom:1px dashed var(--line);border-radius:3px;background:none;font-family:var(--head);font-size:1.25rem;font-weight:600;color:var(--ink)}
+.charttitle::placeholder{color:var(--muted);font-weight:400}
+.charttitle:hover,.charttitle:focus{border-color:var(--line);background:var(--bg)}
+.grp{fill:var(--muted);font-size:11px;font-weight:600}
+#weekDialog{max-width:500px}
+#weekDialog .wkset label{white-space:nowrap}
+#weekDialog .wkset select{flex:1;min-width:0}
+#weekForm{padding:18px 20px 16px}
+.wkset{display:flex;flex-direction:column;gap:12px;margin:14px 0;color:var(--ink);font-size:.95rem}
+.wkset label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wkset select,.wkset input{min-height:34px;padding:3px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font-size:.9rem}
+.wkset input{width:64px}
+.split{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+.summary{max-height:none;margin-top:6px}
+.summary table{font-size:.88rem}
+.summary th{text-align:right;vertical-align:bottom;line-height:1.25}
+.summary th:first-child,.summary td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:2}
+.summary th:first-child{z-index:3}
+.summary .subh{display:block;font-weight:400;color:var(--muted);font-size:.78rem}
+.summary td{text-align:right}
+.summary td.zero{color:var(--muted)}
+.summary .sep{border-left:2px solid var(--line)}
+.summary tfoot td{font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+.summary .dev{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.summary tr.off td{opacity:.45}
+.chart svg{display:block}
+.chart .none{padding:70px 10px;text-align:center;color:var(--muted)}
+.axis{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.base{stroke:var(--line);stroke-width:1}
+.seg{stroke:var(--panel);stroke-width:1;cursor:pointer}
+.seg:hover{filter:brightness(1.12)}
+.segn{font-size:11px;font-weight:600;pointer-events:none}
+.total{fill:var(--ink);font-size:12px;font-weight:700}
+.lab1{fill:var(--ink);font-size:11.5px}
+.lab2{fill:var(--muted);font-size:10.5px}
+.pt{stroke:var(--panel);stroke-width:1.5;cursor:pointer}
+.limlab{font-size:11px;font-weight:700}
+#tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:4px;font-size:.85rem;max-width:260px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#tip b{font-family:var(--head);font-weight:600}
+.search label.lbl{display:block;font-weight:600;margin-bottom:6px}
+#q{width:100%;max-width:520px;min-height:46px;padding:9px 14px;font-size:1.05rem;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#q:focus{border-color:var(--accent)}
+#result{margin-top:16px;min-height:60px}
+.hint{color:var(--muted);margin:0 0 8px}
+.ranklist{display:grid;gap:6px}
+.rank{display:grid;grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) minmax(80px,1.4fr) 56px;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 12px}
+.rank .no{color:var(--muted);text-align:right}
+.rank .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .dv{display:flex;align-items:center;gap:6px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.rank .bar{height:10px;background:var(--grid);border-radius:2px;overflow:hidden}
+.rank .bar span{display:block;height:100%;background:var(--accent)}
+.rank .ct{text-align:right;font-weight:700}
+.detailhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 2px}
+.big .num{font-family:var(--head);font-size:3.2rem;line-height:1;font-weight:600;color:var(--accent)}
+.big .txt{font-size:1.05rem}
+.meta{color:var(--muted);margin:2px 0 12px}
+.devchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.devchips button{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:3px 12px;border-radius:999px;font-size:.9rem}
+.sites .siteslabel{color:var(--muted);font-weight:600;margin-right:4px;align-self:center}
+.sites button{min-width:38px;justify-content:center;padding:3px 10px}
+.sites button:disabled{opacity:.35}
+.devchips button[aria-pressed=true]{border-color:var(--accent);background:var(--grid);font-weight:600}
+.caption{color:var(--muted);font-size:.85rem;margin:4px 0 14px}
+.tablewrap{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:6px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--grid)}
+th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);font-weight:600;z-index:1}
+td.num{text-align:right}
+.matches{display:flex;flex-direction:column;gap:6px;max-width:680px}
+.matches button{display:flex;justify-content:space-between;gap:12px;text-align:left;width:100%}
+dialog{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);padding:0;width:calc(100% - 24px);max-width:780px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+#addForm{padding:18px 20px 16px}
+#addForm h2{margin-bottom:2px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;margin:14px 0}
+.fgrid label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.88rem;min-width:0}
+.daybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+.daybar input[type=date]{min-height:36px;padding:4px 10px}
+.daytable table{margin:0 auto}
+.daytable th,.daytable td{text-align:center !important;vertical-align:middle}
+.daytable td.multi{white-space:pre-line;min-width:130px;max-width:260px;overflow-wrap:anywhere}
+.daytable td{overflow-wrap:anywhere}
+.daytable td.rd{white-space:pre-line;width:170px;min-width:170px;max-width:170px;font-size:.85rem;line-height:1.35}
+.daytable .rdmore.below{display:block;margin:2px auto 0}
+.daytable .rdmore{margin-left:6px;border:0;background:none;padding:0;min-height:0;color:var(--accent,#0F6E8C);text-decoration:underline;cursor:pointer;font:inherit;font-size:.82rem}
+.daytable td.wrapcell{white-space:pre-line;min-width:150px;max-width:240px;text-align:left !important}
+.tabs{display:flex;gap:6px;margin:6px 0 10px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:6px 14px;min-height:36px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--accent,#0F6E8C);border-bottom-color:var(--accent,#0F6E8C)}
+.zoom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;color:var(--muted);font-size:.9rem}
+.zoom input{width:92px;min-height:34px;padding:2px 8px}
+.zoom .bad{color:#C0392B}
+.weekblock{margin-top:16px}
+.weekblock h3{margin:0 0 4px}
+.weekblock .wkhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 6px}
+.weekblock table{min-width:340px}
+.weekblock td.num,.weekblock th.num{text-align:right}
+.weekblock .today{text-align:center;width:72px;border-right:1px solid var(--line);font-weight:700}
+.weekblock .today.zero{font-weight:400;color:var(--muted)}
+.weekblock .today .subh{display:block;font-weight:400;font-size:.8em;color:var(--muted);white-space:nowrap}
+@media (max-width:600px){.weekblock table{min-width:0;width:100%;font-size:.8rem}.weekblock th,.weekblock td{padding-left:4px;padding-right:4px}.weekblock .today{width:46px}.weekblock th.num{white-space:normal}.weekblock td .bar{display:none}.weekblock .dev{gap:6px}}
+.weekblock tfoot td{font-weight:700;border-top:1px solid var(--line)}
+.weekblock .dev{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.weekblock .bar{display:inline-block;height:10px;border-radius:3px;vertical-align:middle;margin-right:8px}
+.daytable .lk{border:0;background:none;padding:0;min-height:0;color:var(--accent,#0F6E8C);text-align:center;text-decoration:underline;cursor:pointer;font:inherit}
+.rowedit{padding:3px 12px;font-size:.85rem;min-height:0}
+.matchnote.warn{border-left-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.matchnote{margin:6px 0 0;padding:8px 12px;border-left:4px solid var(--ok);background:var(--ok-bg);color:var(--ok);border-radius:2px;font-size:.9rem}
+.fgrid textarea{min-height:76px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font:inherit;font-weight:400;font-size:.95rem;width:100%;resize:vertical}
+.fgrid input,.fgrid select{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-weight:400;font-size:.95rem;width:100%}
+.fgrid input:focus{border-color:var(--accent)}
+.fgrid .wide{grid-column:span 2}
+.req{color:var(--bad)}
+#pasteDialog{width:min(1500px,96vw);max-width:none;max-height:94vh}
+#pasteForm{padding:18px 20px 16px}
+.pastebar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px;font-size:.9rem}
+.pastebar label{padding:4px 10px;border-left:4px solid var(--warn);background:var(--warn-bg);color:var(--warn);font-weight:600}
+.pastebar label[hidden]{display:none}
+.pastebar button,.pastebar select{min-height:34px;padding:3px 10px}
+#pasteInfo{color:var(--ok)}
+.pastewrap{overflow:auto;max-height:46vh;border:1px solid var(--line);border-radius:4px}
+#pasteTable{border-collapse:separate;border-spacing:0;font-size:.85rem}
+#pasteTable th{position:sticky;top:0;z-index:2;background:var(--bg);padding:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+#pasteTable th select{width:100%;min-height:32px;border:0;background:none;font-weight:600;font-size:.82rem;padding:2px 4px;cursor:pointer}
+#pasteTable td{padding:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top;background:var(--panel)}
+#pasteTable textarea{display:block;width:100%;min-height:30px;padding:5px 6px;border:0;border-radius:0;background:none;resize:none;line-height:1.35;overflow:auto;white-space:pre;scrollbar-width:none}
+#pasteTable textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
+#pasteTable textarea::placeholder{color:var(--muted);opacity:.75}
+#pasteTable textarea.ph::placeholder{font-style:italic;opacity:0}
+#pasteTable tr.hint textarea.ph::placeholder,#pasteTable textarea.ph:focus::placeholder{opacity:.75}
+#pasteTable tr.hint textarea.ph:placeholder-shown,#pasteTable textarea.ph:focus:placeholder-shown{field-sizing:content}
+#pasteTable textarea.odd{background:var(--warn-bg)}
+#pasteTable textarea.bad{background:var(--bad-bg);box-shadow:inset 0 0 0 2px var(--bad)}
+#pasteTable .rowno{width:34px;min-width:34px;text-align:center;color:var(--muted);background:var(--bg);vertical-align:middle}
+#pasteTable td.skip textarea{opacity:.45}
+#pasteTable .rowx{border:0;background:none;min-height:28px;padding:0 8px;color:var(--muted)}
+#pasteTable .rowx:hover{color:var(--bad)}
+.pastenote{margin:10px 0 0;padding:8px 12px;border-left:4px solid;border-radius:2px;font-size:.9rem}
+.pastenote.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.pastenote.odd{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.pastenote ul{margin:4px 0 0;padding-left:18px}
+.pastenote p{margin:6px 0 0}
+#pasteForm .sub{margin:8px 0}
+#pasteFail{margin:0 0 8px;color:var(--bad);min-height:1.2em}
+.tabs[hidden]{display:none}
+.optional{font-weight:400;color:var(--muted)}
+#formError{margin:0 0 10px;color:var(--bad);min-height:1.2em}
+.formactions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:900px){
+  .wrap{padding:14px 12px 32px}
+  h1{font-size:1.3rem}
+  .big .num{font-size:2.6rem}
+  .rank{grid-template-columns:24px minmax(0,1fr) 46px;gap:8px}
+  .rank .dv,.rank .bar{display:none}
+  .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:520px){ .fgrid{grid-template-columns:minmax(0,1fr)} .fgrid .wide{grid-column:auto} }
+@media (prefers-reduced-motion:no-preference){ .rank .bar span{transition:width .25s ease} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Device trigger dashboard</h1>
+      <p id="source">No workbook connected.</p>
+    </div>
+    <div class="actions">
+      <button id="add" class="primary" hidden>Add record</button>
+      <button id="reconnect" class="primary" hidden></button>
+      <button id="connect" class="primary">Connect workbook</button>
+      <button id="refresh" disabled>Refresh</button>
+      <button id="weekBtn" type="button" aria-haspopup="dialog" hidden>Week settings</button>
+      <button id="copy" type="button" hidden>Copy chart</button>
+      <button id="download" type="button" hidden>Download Excel</button>
+    </div>
+  </header>
+
+  <p id="notice" hidden></p>
+
+  <section id="start" class="empty">
+    <h2>Connect your workbook to see device triggers</h2>
+    <p>Choose the Excel file with your test log. The dashboard reads it, and it only writes to it when you save a new record with Add record.</p>
+    <div class="actions"><button id="connect2" class="primary">Connect workbook</button></div>
+  </section>
+
+  <div id="board" hidden>
+    <div id="legend" aria-label="Device types. Pick a color or select a name to hide or show it."></div>
+    <section class="panel">
+      <div class="asof">
+        <label for="chartMode">Show</label>
+        <select id="chartMode" aria-label="Which period the chart covers">
+          <option value="recent">Last 5 weeks and 7 days</option>
+          <option value="weeks">All time, by week</option>
+          <option value="months">All time, by month</option>
+        </select>
+        <span class="asofset"><label for="asOf">Chart as of</label>
+        <input type="date" id="asOf" aria-label="Show the chart up to this date">
+        <button type="button" id="asOfToday" hidden>Back to today</button></span>
+      </div>
+      <input id="chartTitle" class="charttitle" type="text" placeholder="Add a title for this chart" aria-label="Chart title" maxlength="120" autocomplete="off">
+      <div class="chart" id="weekChart"></div>
+      <div class="tablewrap summary" id="summary"></div>
+      <div class="weekblock" id="weekBlock"></div>
+    </section>
+    <section class="panel" id="dayPanel">
+      <h2>Daily summary</h2>
+      <p class="sub" id="dayNote"></p>
+      <div class="daybar">
+        <button type="button" id="dayPrev" aria-label="Previous day">&lsaquo; Previous</button>
+        <input type="date" id="dayPick" aria-label="Day to show">
+        <button type="button" id="dayNext" aria-label="Next day">Next &rsaquo;</button>
+        <button type="button" id="dayToday">Today</button>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Daily summary view">
+        <button type="button" role="tab" id="tabDetails" aria-selected="true">Details</button>
+        <button type="button" role="tab" id="tabAverage" aria-selected="false">Average Fail Reading</button>
+      </div>
+      <div class="big" id="dayCount"></div>
+      <div class="tablewrap daytable" id="dayTable"></div>
+    </section>
+    <section class="panel search">
+      <h2>Test items and devices</h2>
+      <p class="sub">Search a test item or a device, or pick one of the top 10 test items by failure count.</p>
+      <label class="lbl" for="q">Test item or device</label>
+      <input id="q" type="search" autocomplete="off" spellcheck="false">
+      <div id="result" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="weekDialog">
+  <form method="dialog" id="weekForm">
+    <h2>Week settings</h2>
+    <p class="sub">Choose the day your work week starts. Each week runs for 7 days from that day.</p>
+      <div class="wkset">
+        <label>Week starts on
+          <select id="weekStart">
+            <option value="5">Friday (Friday to Thursday)</option>
+            <option value="1">Monday (Monday to Sunday)</option>
+            <option value="2">Tuesday (Tuesday to Monday)</option>
+            <option value="3">Wednesday (Wednesday to Tuesday)</option>
+            <option value="4">Thursday (Thursday to Wednesday)</option>
+            <option value="6">Saturday (Saturday to Friday)</option>
+            <option value="0">Sunday (Sunday to Saturday)</option>
+          </select>
+        </label>
+        <label>Shift week numbers by
+          <input id="weekShift" type="number" min="-10" max="10" step="1" value="0" title="Use this if your factory numbers weeks differently, for example +1 makes WW51 read WW52.">
+        </label>
+      </div>
+    <div class="formactions"><button class="primary" value="done">Done</button></div>
+  </form>
+</dialog>
+<dialog id="addDialog">
+  <form id="addForm" novalidate>
+    <h2 id="addTitle">Add record</h2>
+    <div class="tabs" id="addTabs" role="tablist" aria-label="How to add records">
+      <button type="button" role="tab" aria-selected="false" id="toPaste">Paste rows</button>
+      <button type="button" role="tab" aria-selected="true">One record</button>
+    </div>
+    <p class="sub" id="addSub"></p>
+    <p class="matchnote" id="addMatch" hidden></p>
+    <p class="matchnote warn" id="addMissing" hidden></p>
+    <div class="fgrid" id="fgrid"></div>
+    <p id="formError" role="alert"></p>
+    <div class="formactions">
+      <button type="button" id="cancelAdd">Cancel</button>
+      <button type="submit" class="primary" id="saveAdd">Save record</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="pasteDialog">
+  <form id="pasteForm" novalidate>
+    <h2>Add records</h2>
+    <div class="tabs" role="tablist" aria-label="How to add records">
+      <button type="button" role="tab" aria-selected="true">Paste rows</button>
+      <button type="button" role="tab" aria-selected="false" id="toSingle">One record</button>
+    </div>
+    <p class="sub" id="pasteSub"></p>
+    <p class="matchnote warn" id="pasteMissing" hidden></p>
+    <div class="pastebar">
+      <label id="pasteAsk" hidden><span id="pasteAskText"></span> <select id="pasteDates"><option value="mdy"></option><option value="dmy"></option></select></label>
+      <button type="button" id="pasteReset" hidden>Reset columns</button>
+      <button type="button" id="pasteClear">Clear table</button>
+      <span id="pasteInfo" role="status"></span>
+    </div>
+    <div class="pastewrap"><table id="pasteTable"></table></div>
+    <div class="pastenote bad" id="pasteErrors" role="alert" hidden></div>
+    <div class="pastenote odd" id="pasteWarnings" hidden></div>
+    <p class="sub">Leave Item empty to number it automatically. Rows of the same alarm need the same Item number.</p>
+    <p id="pasteFail" role="alert"></p>
+    <div class="formactions">
+      <button type="button" id="cancelPaste">Close</button>
+      <button type="submit" class="primary" id="savePaste">Save records</button>
+    </div>
+  </form>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<input type="file" id="picker" accept=".xlsx,.xlsm" hidden>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const PALETTE = ['#0F6E8C','#E08E0B','#2E9E6B','#CF4A3C','#8C5FB5','#4BA3D6','#B5833B','#C2578F','#5F7F3B','#7A5C3E','#3E4C9A','#C9A400','#00897B','#8D6E63'];
+const OTHER = {key:'\u0000other', name:'Other', color:'#A8B3BA'};
+const MAX_SERIES = PALETTE.length;
+
+/* Columns the dashboard knows. Matching is by header text, so column order does not matter. */
+const FIELDS = [
+  {key:'report', label:'Report Date',       heads:['reportdate','reportday','report'], kind:'day'},
+  {key:'n',        label:'Item',               heads:['item'],                          kind:'number'},
+  {key:'device',   label:'Device Type',        heads:['devicetype'],                    kind:'text', list:true, required:true},
+  {key:'insertion',label:'Insertion',          heads:['insertion'],                     kind:'text', list:true},
+  {key:'date',     label:'Trigger Date & Time',heads:[],                                kind:'date', required:true},
+  {key:'test',     label:'Test Item',          heads:['testitem','testtime'],           kind:'text', list:true, required:true},
+  {key:'usl',      label:'USL',                heads:['usl'],                           kind:'number'},
+  {key:'lsl',      label:'LSL',                heads:['lsl'],                           kind:'number'},
+  {key:'dut',      label:'DUT Tolerance',      heads:['duttolerance','durtolerance'],   kind:'number'},
+  {key:'probe',    label:'Probe Card',         heads:['probecard','probecardid'],                     kind:'text', list:true},
+  {key:'reading',  label:'Fail Reading',       heads:['failreading','failreadings','reading'],                   kind:'mixed', wide:true, area:true},
+  {key:'tester',   label:'Tester',             heads:['tester','testerid'],                        kind:'text', list:true},
+  {key:'lot',      label:'Lot No.',            heads:['lotno','lot','lotid','lotnumber'],                         kind:'text', list:true},
+  {key:'sbin',     label:'Sbin',               heads:['sbin','softbin'],                          kind:'mixed'},
+  {key:'wafer',    label:'Wafer',              heads:['wafer','waferid','waferno','wafernumber','wafernum','wafers'],                         kind:'mixed'},
+  {key:'action',   label:'Corrective Action',  heads:['correctiveaction','action'],              kind:'text', list:true, wide:true},
+  {key:'status',   label:'Status',             heads:['status'],                        kind:'text', list:true}
+];
+const FIELD = Object.fromEntries(FIELDS.map(f => [f.key, f]));
+
+let records = [];
+let source = null;        // {name, sheet, columns:{key:colIndex}} for the loaded workbook
+let handle = null;
+let isDemo = false;
+let lastFile = null;
+const hidden = new Set();
+let selectedKey = null, deviceFilter = null, siteFilter = null, itemRecords = [];
+let lastView = null;
+const weekSettings = {start: 5, shift: 0};      // start: 0 = Sunday ... 6 = Saturday. Default is Friday to Thursday.
+try {
+  const savedStart = localStorage.getItem('dashboard-week-start'), savedShift = localStorage.getItem('dashboard-week-shift');
+  if (savedStart !== null && savedStart !== '') weekSettings.start = Number(savedStart);
+  if (savedShift !== null && savedShift !== '') weekSettings.shift = Number(savedShift) || 0;
+} catch (e) {}
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function updateWeekButton() {
+  const label = DAY_SHORT[weekSettings.start] + ' to ' + DAY_SHORT[(weekSettings.start + 6) % 7];
+  const button = $('weekBtn');
+  button.textContent = 'Week settings: ' + label;
+  button.title = 'Weeks run ' + DAY_NAMES[weekSettings.start] + ' to ' + DAY_NAMES[(weekSettings.start + 6) % 7] + '. Select to change.';
+}
+let overrides = {};
+try { overrides = JSON.parse(localStorage.getItem('dashboard-device-colors') || '{}') || {}; } catch (e) { overrides = {}; }
+
+/* ---------- helpers ---------- */
+function h(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v === null || v === undefined) continue;
+    if (k === 'class') node.className = v; else node.setAttribute(k, v === true ? '' : v);
+  }
+  node.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return node;
+}
+const svgEl = (tag, attrs) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  return node;
+};
+const fmt = n => n.toLocaleString('en-US');
+const norm = s => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+const num = v => v === null || v === undefined || v === '' ? '' : (Number.isInteger(v) ? String(v) : String(+Number(v).toFixed(4)));
+function notice(message, kind = 'info') {
+  const box = $('notice');
+  if (!message) { box.hidden = true; return; }
+  box.textContent = message;
+  box.dataset.kind = kind;
+  box.hidden = false;
+}
+/* Fail Reading cells hold one line per site, for example "Site1: 2.31". A plain number (no site) also works. */
+function parseReadings(text) {
+  const source = String(text ?? ''), out = [];
+  const pattern = /\bs(?:ite)?\s*0*(\d{1,2})\s*[:=]\s*(-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/gi;
+  let match;
+  while ((match = pattern.exec(source))) out.push({site: +match[1], value: parseFloat(match[2])});
+  if (!out.length && /^\s*-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(source)) out.push({site: null, value: parseFloat(source)});
+  return out;
+}
+/* Rows that share an Item number (and device) are one item. The chart, legend and table count each item once. */
+const NOTES = {usl:'Leave empty if none', lsl:'Leave empty if none', dut:'Leave empty if none'};
+const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+/* The report date is the day a record belongs to in the daily report. It can differ from the trigger date (a record triggered
+   after midnight on Dec 25 can belong to the Dec 24 report). Without a Report Date column the trigger date's day is used. */
+function reportDay(r) {
+  if (r.report instanceof Date && !isNaN(r.report)) return dayStart(r.report);
+  return r.date instanceof Date && !isNaN(r.date) ? dayStart(r.date) : null;
+}
+function dedupeItems(list) {
+  const seen = new Map(), out = [];
+  list.forEach((r, i) => {
+    const hasNumber = r.n !== null && r.n !== undefined && r.n !== '';
+    const day = reportDay(r);
+    const key = hasNumber ? (day ? dayKey(day) : 'nodate') + '|n' + r.n + '|' + r.device : 'row' + i;
+    const first = seen.get(key);
+    if (!first) { seen.set(key, r); out.push(r); }
+    else if (!reportDay(first) && day) { out[out.indexOf(first)] = r; seen.set(key, r); }
+  });
+  return out;
+}
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+function isoWeek(d) {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = x.getUTCDay() || 7;
+  x.setUTCDate(x.getUTCDate() + 4 - day);
+  const year0 = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
+  return Math.ceil(((x - year0) / 86400000 + 1) / 7);
+}
+const short = d => d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+const longStamp = d => d.toLocaleString('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+const two = n => String(n).padStart(2, '0');
+const tableStamp = d => d ? d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()) : '';
+function inkFor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.62 ? '#14232C' : '#FFFFFF';
+}
+function letters(index) {
+  let text = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) text = String.fromCharCode(65 + (n - 1) % 26) + text;
+  return text;
+}
+
+/* ---------- reading and writing an .xlsx file (no libraries, works offline) ---------- */
+async function inflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function zipDirectory(buffer) {
+  const view = new DataView(buffer), bytes = new Uint8Array(buffer), decoder = new TextDecoder();
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  }
+  if (end < 0) throw new Error('This file is not a valid .xlsx workbook.');
+  const count = view.getUint16(end + 10, true);
+  let offset = view.getUint32(end + 16, true);
+  const entries = [];
+  for (let n = 0; n < count; n++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error('The workbook file is damaged.');
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    entries.push({
+      nameBytes: bytes.slice(offset + 46, offset + 46 + nameLength),
+      name: decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength)),
+      flags: view.getUint16(offset + 8, true), method: view.getUint16(offset + 10, true),
+      time: view.getUint16(offset + 12, true), date: view.getUint16(offset + 14, true),
+      crc: view.getUint32(offset + 16, true), size: view.getUint32(offset + 20, true),
+      usize: view.getUint32(offset + 24, true), local: view.getUint32(offset + 42, true)
+    });
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  const rawOf = entry => {
+    const start = entry.local + 30 + view.getUint16(entry.local + 26, true) + view.getUint16(entry.local + 28, true);
+    return bytes.subarray(start, start + entry.size);
+  };
+  return {entries, rawOf};
+}
+function openZip(buffer) {
+  const dir = zipDirectory(buffer), decoder = new TextDecoder();
+  const byName = new Map(dir.entries.map(e => [e.name, e]));
+  return {
+    async text(name) {
+      const entry = byName.get(name);
+      if (!entry) return null;
+      const data = dir.rawOf(entry);
+      return decoder.decode(entry.method === 0 ? data : await inflate(data));
+    }
+  };
+}
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+/* Rebuilds the zip. Untouched files are copied byte for byte; replaced ones are stored without compression. */
+function rewriteZip(buffer, replacements) {
+  const dir = zipDirectory(buffer), encoder = new TextEncoder();
+  const parts = [], central = [];
+  let position = 0;
+  for (const entry of dir.entries) {
+    const replaced = replacements.get(entry.name);
+    const data = replaced ? replaced : dir.rawOf(entry);
+    const method = replaced ? 0 : entry.method;
+    const crc = replaced ? crc32(replaced) : entry.crc;
+    const usize = replaced ? replaced.length : entry.usize;
+    const flags = entry.flags & 0x0800;
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, flags, true);
+    local.setUint16(8, method, true); local.setUint16(10, entry.time, true); local.setUint16(12, entry.date, true);
+    local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, usize, true);
+    local.setUint16(26, entry.nameBytes.length, true); local.setUint16(28, 0, true);
+    parts.push(new Uint8Array(local.buffer), entry.nameBytes, data);
+    const head = new DataView(new ArrayBuffer(46));
+    head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true); head.setUint16(8, flags, true);
+    head.setUint16(10, method, true); head.setUint16(12, entry.time, true); head.setUint16(14, entry.date, true);
+    head.setUint32(16, crc, true); head.setUint32(20, data.length, true); head.setUint32(24, usize, true);
+    head.setUint16(28, entry.nameBytes.length, true); head.setUint32(42, position, true);
+    central.push(new Uint8Array(head.buffer), entry.nameBytes);
+    position += 30 + entry.nameBytes.length + data.length;
+  }
+  const centralSize = central.reduce((s, p) => s + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, dir.entries.length, true); end.setUint16(10, dir.entries.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, position, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+/* Text pasted from instruments, terminals or web pages can hold characters that are not allowed in an Excel file (null, bell, escape,
+   byte-order marks, lone surrogates). Excel calls such a file corrupted, so they are removed before anything is written. */
+function cleanText(value) {
+  return String(value)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, '').replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '$1')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\u2028\u2029\uFEFF\uFFFE\uFFFF]/g, '')
+    .replace(/[\u2212\u2012-\u2015]/g, '-').replace(/[\u00A0\u2007\u202F]/g, ' ').replace(/\uFF1A/g, ':')
+    .slice(0, 32000);
+}
+/* Double spaces inside a name would make it a different device or lot, so they become one space. Site lines and notes keep their lines. */
+const tidyText = (key, text) => key === 'reading' ? text : key === 'action' ? text.replace(/[ \t]{2,}/g, ' ') : text.replace(/\s+/g, ' ');
+/* What is wrong with a Fail Reading, or '' when every part of it can be read. A site may be left without a value next to others that have one. */
+function readingProblem(text) {
+  const value = '-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?(?![\\d.]|,\\d)(?:\\s*(?:[munpkµμ]?(?:v|a|w|hz|ohms?|Ω)|%)(?![a-z0-9]))?';
+  if (new RegExp('^\\s*' + value + '\\s*$', 'i').test(text)) return '';
+  const site = new RegExp('\\bs(?:ite)?\\s*0*\\d{1,2}\\s*[:=]\\s*(?:' + value + '|(?:n\\/?a|none)(?![a-z])|-+(?![\\d.]))?', 'gi');
+  const left = text.replace(site, '\n').split('\n').map(x => x.replace(/^[\s,;|\/]+|[\s,;|\/]+$/g, '')).filter(Boolean)[0];
+  if (/\d,\d/.test(text) && left) return 'has a comma as the decimal point. Use a point, like Site1: 2.31';
+  if (left) { const line = (text.split('\n').find(x => x.includes(left)) || left).trim(); return 'has a part I cannot read: "' + line.slice(0, 40) + '". Use Site1: 2.31, one line per site'; }
+  return parseReadings(text).length ? '' : 'has no number. Use Site1: 2.31, one line per site';
+}
+const parseXml = text => new DOMParser().parseFromString(text, 'application/xml');
+const all = (node, name) => Array.from(node.getElementsByTagNameNS('*', name));
+const serialize = doc => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + new XMLSerializer().serializeToString(doc.documentElement);
+function columnIndex(ref) {
+  let n = 0;
+  for (const ch of ref.replace(/[0-9]/g, '')) n = n * 26 + ch.charCodeAt(0) - 64;
+  return n - 1;
+}
+function readRows(xml, shared) {
+  const doc = parseXml(xml), rows = [];
+  for (const row of all(doc, 'row')) {
+    const at = row.hasAttribute('r') ? +row.getAttribute('r') - 1 : rows.length;
+    const cells = [];
+    for (const cell of Array.from(row.children)) {
+      if (cell.localName !== 'c') continue;
+      const ref = cell.getAttribute('r');
+      const index = ref ? columnIndex(ref) : cells.length;
+      const type = cell.getAttribute('t');
+      const raw = cell.getElementsByTagNameNS('*', 'v')[0]?.textContent;
+      let value = null;
+      if (type === 's') value = shared[+raw] ?? null;
+      else if (type === 'inlineStr') value = all(cell, 't').map(t => t.textContent).join('');
+      else if (type === 'str' || type === 'e') value = raw ?? null;
+      else if (type === 'b') value = raw === '1';
+      else if (raw !== undefined && raw !== '') value = Number(raw);
+      cells[index] = value;
+    }
+    rows[at] = cells;
+  }
+  return rows;
+}
+async function readWorkbook(buffer) {
+  const zip = openZip(buffer);
+  const book = await zip.text('xl/workbook.xml');
+  if (!book) throw new Error('This file is not an Excel workbook (.xlsx).');
+  const relsText = await zip.text('xl/_rels/workbook.xml.rels');
+  const targets = new Map(all(parseXml(relsText), 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
+  const shared = [];
+  const sst = await zip.text('xl/sharedStrings.xml');
+  if (sst) {
+    for (const si of all(parseXml(sst), 'si')) {
+      shared.push(all(si, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''));
+    }
+  }
+  const rid = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const sheets = all(parseXml(book), 'sheet').map(s => ({
+    name: s.getAttribute('name'),
+    path: (t => t.startsWith('/') ? t.slice(1) : 'xl/' + t)(targets.get(s.getAttributeNS(rid, 'id')) || '')
+  }));
+  return {zip, shared, sheets};
+}
+
+/* ---------- rows to records ---------- */
+const headerKey = s => norm(s).replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+function toDate(value) {
+  if (value instanceof Date) return isNaN(value) ? null : value;
+  if (typeof value === 'number') {
+    if (!(value >= 1) || value > 2958465) return null;
+    const utc = new Date(Math.round((value - 25569) * 86400000));
+    return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate(), utc.getUTCHours(), utc.getUTCMinutes(), utc.getUTCSeconds());
+  }
+  if (typeof value === 'string' && /^\s*\d{4}-\d{2}-\d{2}\s*$/.test(value)) { const [y, m, d] = value.trim().split('-').map(Number); return new Date(y, m - 1, d); }
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = new Date(value.trim().replace(/^(\d{4}-\d{2}-\d{2})\s+(?=\d)/, '$1T'));
+    return isNaN(parsed) ? null : parsed;
+  }
+  return null;
+}
+function toNumber(value) {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && value.trim() !== '') { const n = Number(value.replace(/,/g, '')); return isNaN(n) ? null : n; }
+  return null;
+}
+let unknownHeaders = [];                         // header cells in the workbook that match none of the dashboard's columns
+function missingFields() { return source ? FIELDS.filter(f => !(f.key in source.columns)) : []; }
+function columnNote() {
+  const missing = missingFields();
+  if (!missing.length) return '';
+  return 'Not found in the workbook, so not in the form or the tables: ' + missing.map(f => f.label).join(', ') + '. ' +
+    (unknownHeaders.length ? 'Headers the dashboard did not recognize: ' + unknownHeaders.join(', ') + '. ' : '') +
+    'Rename the header in row 1 of the workbook to the exact name (for example Wafer), then click Refresh.';
+}
+function findColumns(rows) {
+  for (let r = 0; r < Math.min(rows.length, 10); r++) {
+    const keys = (rows[r] || []).map(headerKey);
+    const columns = {};
+    for (const field of FIELDS) {
+      let index = -1;
+      if (field.key === 'date') index = keys.findIndex(k => k.startsWith('trigger'));
+      else for (const head of field.heads) { index = keys.indexOf(head); if (index >= 0) break; }
+      if (index >= 0) columns[field.key] = index;
+    }
+    if ('device' in columns && 'date' in columns && 'test' in columns) {
+      const claimed = new Set(Object.values(columns));
+      unknownHeaders = (rows[r] || []).map((v, i) => claimed.has(i) || v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim()).filter(Boolean);
+      return {row: r, columns};
+    }
+  }
+  return null;
+}
+function recordFromRow(row, columns, rowNumber) {
+  const rec = {row: rowNumber};
+  for (const field of FIELDS) {
+    const raw = field.key in columns ? row[columns[field.key]] : null;
+    if (field.kind === 'date') rec.date = toDate(raw);
+    else if (field.kind === 'day') { const d = toDate(raw); rec.report = d ? dayStart(d) : null; }
+    else if (field.kind === 'number') rec[field.key] = toNumber(raw);
+    else rec[field.key] = raw === null || raw === undefined ? '' : String(raw).trim();
+  }
+  rec.device = rec.device || '(blank)';
+  rec.sites = parseReadings(rec.reading);
+  return rec;
+}
+async function recordsFromBuffer(buffer) {
+  const {zip, shared, sheets} = await readWorkbook(buffer);
+  let seen = [];
+  for (const sheet of sheets) {
+    const xml = await zip.text(sheet.path);
+    if (!xml) continue;
+    const rows = readRows(xml, shared);
+    const found = findColumns(rows);
+    if (!found) { seen = rows[0] || seen; continue; }
+    const out = [];
+    for (let r = found.row + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row) continue;
+      const rec = recordFromRow(row, found.columns, r + 1);
+      if (rec.device === '(blank)' && !rec.test && !rec.date && rec.reading === '') continue;
+      out.push(rec);
+    }
+    return {records: out, sheet: sheet.name, columns: found.columns};
+  }
+  const names = seen.filter(Boolean).slice(0, 8).join(', ');
+  throw new Error('Could not find the columns Device Type, Trigger Date & Time and Test Item in any sheet.' + (names ? ' First headers found: ' + names + '.' : ''));
+}
+
+/* ---------- adding a row to the workbook ---------- */
+function addDateStyle(stylesXml, code) {
+  const doc = parseXml(stylesXml), root = doc.documentElement, ns = root.namespaceURI;
+  let formats = all(root, 'numFmts')[0];
+  if (!formats) { formats = doc.createElementNS(ns, 'numFmts'); formats.setAttribute('count', '0'); root.insertBefore(formats, root.firstChild); }
+  let id = 164;
+  for (const f of all(formats, 'numFmt')) id = Math.max(id, +f.getAttribute('numFmtId') + 1);
+  const format = doc.createElementNS(ns, 'numFmt');
+  format.setAttribute('numFmtId', id); format.setAttribute('formatCode', code || 'yyyy-mm-dd hh:mm');
+  formats.append(format);
+  formats.setAttribute('count', all(formats, 'numFmt').length);
+  const xfs = all(root, 'cellXfs')[0];
+  if (!xfs) return null;
+  const xf = doc.createElementNS(ns, 'xf');
+  for (const [k, v] of [['numFmtId', id], ['fontId', 0], ['fillId', 0], ['borderId', 0], ['xfId', 0], ['applyNumberFormat', 1]]) xf.setAttribute(k, v);
+  xfs.append(xf);
+  const index = all(xfs, 'xf').length - 1;
+  xfs.setAttribute('count', index + 1);
+  return {xml: serialize(doc), index};
+}
+function verifySheet(sheetXml, stylesXml, stylesChanged) {   // a last check that Excel will accept what is about to be written; returns a problem or ''
+  const bad = xml => { const d = parseXml(xml); return d.getElementsByTagName('parsererror').length > 0 || d.documentElement.nodeName === 'parsererror'; };
+  if (bad(sheetXml)) return 'the sheet is not valid XML';
+  if (stylesChanged && bad(stylesChanged)) return 'the styles are not valid XML';
+  const styleCount = stylesXml ? all(all(parseXml(stylesXml).documentElement, 'cellXfs')[0] || parseXml('<a/>').documentElement, 'xf').length : 0;
+  let previousRow = 0;
+  for (const row of all(parseXml(sheetXml).documentElement, 'row')) {
+    const number = +row.getAttribute('r');
+    if (!(number > previousRow)) return 'rows are out of order at row ' + number;
+    previousRow = number;
+    let previousColumn = -1;
+    for (const cell of Array.from(row.children)) {
+      const ref = cell.getAttribute('r') || '', at = columnIndex(ref);
+      if (+ref.replace(/[^0-9]/g, '') !== number) return 'a cell is in the wrong row at ' + ref;
+      if (!(at > previousColumn)) return 'cells are out of order at ' + ref;
+      previousColumn = at;
+      const style = cell.getAttribute('s');
+      if (style !== null && styleCount && +style >= styleCount) return 'a cell uses a missing style at ' + ref;
+      if (cell.getAttribute('t') === 'inlineStr' && !all(cell, 't').length) return 'a text cell is empty at ' + ref;
+    }
+  }
+  return '';
+}
+/* Adds one record, or a list of records in one go, below the last row; with edit it rewrites that row instead. */
+async function appendRow(buffer, given, edit) {
+  const batch = Array.isArray(given) ? given : [given];
+  const book = await readWorkbook(buffer);
+  let target = null;
+  for (const sheet of book.sheets) {
+    const xml = await book.zip.text(sheet.path);
+    if (!xml) continue;
+    const rows = readRows(xml, book.shared);
+    const found = findColumns(rows);
+    if (found) { target = {sheet, xml, rows, ...found}; break; }
+  }
+  if (!target) throw new Error('Could not find the log sheet in the workbook. Nothing was changed.');
+  const {rows, columns} = target;
+  let last = target.row;
+  for (let r = target.row + 1; r < rows.length; r++) {
+    if ((rows[r] || []).some(v => v !== null && v !== undefined && v !== '')) last = r;
+  }
+  const number = edit ? edit.row : last + 2;     // 1-based row number of the new row (or of the row being edited)
+  if (edit) {
+    const now = rows[number - 1] || [], get = k => k in columns ? now[columns[k]] : null;
+    const same = String(get('test') ?? '').trim() === edit.test && (String(get('device') ?? '').trim() || '(blank)') === edit.device && toNumber(get('n')) === edit.n;
+    if (!same) throw new Error('Row ' + number + ' of the workbook no longer matches this record, so the file was changed after it was loaded. Click Refresh and try again. Nothing was changed.');
+  }
+  const doc = parseXml(target.xml), root = doc.documentElement, ns = root.namespaceURI;
+  const data = all(doc, 'sheetData')[0];
+  const existing = all(data, 'row');
+  const styleOf = new Map();                     // column -> style index copied from the last data row
+  const previous = existing.find(r => +r.getAttribute('r') === last + 1);
+  if (previous && last > target.row) for (const c of all(previous, 'c')) if (c.getAttribute('s')) styleOf.set(columnIndex(c.getAttribute('r')), c.getAttribute('s'));
+  const old = existing.find(r => +r.getAttribute('r') === number);
+  const kept = [];                               // cells in columns this dashboard does not manage are carried over when editing
+  if (old) {
+    const managed = new Set(Object.values(columns));
+    for (const c of all(old, 'c')) {
+      const at = columnIndex(c.getAttribute('r'));
+      if (c.getAttribute('s') && (edit || !styleOf.has(at))) styleOf.set(at, c.getAttribute('s'));
+      if (edit && !managed.has(at)) kept.push([at, c.cloneNode(true)]);
+    }
+    old.remove();
+  }
+  // how the existing date column is stored
+  let dateStyle = null, dateAsText = false, dayStyle = null, dayAsText = false, styles = null;
+  const styleFor = async (key, format) => {
+    if (!(key in columns)) return {style: null, asText: false};
+    let style = null, asText = false;
+    for (let r = last; r > target.row && style === null && !asText; r--) {
+      const row = existing.find(x => +x.getAttribute('r') === r + 1);
+      const cell = row && all(row, 'c').find(c => columnIndex(c.getAttribute('r')) === columns[key]);
+      if (!cell || !cell.getElementsByTagNameNS('*', 'v')[0] && !cell.getElementsByTagNameNS('*', 'is')[0]) continue;
+      if (['s', 'inlineStr', 'str'].includes(cell.getAttribute('t'))) asText = true;
+      else if (cell.getAttribute('s')) style = cell.getAttribute('s');
+    }
+    if (!asText && style === null) {
+      const stylesXml = styles || await book.zip.text('xl/styles.xml');
+      const added = stylesXml && addDateStyle(stylesXml, format);
+      if (added) { style = String(added.index); styles = added.xml; } else asText = true;
+    }
+    return {style, asText};
+  };
+  ({style: dateStyle, asText: dateAsText} = await styleFor('date', 'yyyy-mm-dd hh:mm'));
+  ({style: dayStyle, asText: dayAsText} = await styleFor('report', 'yyyy-mm-dd'));
+  const start = number;
+  batch.forEach((values, offset) => {
+  const number = start + offset;
+  if (offset) { const blank = existing.find(r => +r.getAttribute('r') === number); if (blank) blank.remove(); }
+  const row = doc.createElementNS(ns, 'row');
+  row.setAttribute('r', number);
+  const cells = [];
+  for (const field of FIELDS) {
+    if (!(field.key in columns)) continue;
+    const value = values[field.key];
+    if (value === null || value === undefined || value === '') continue;
+    const col = columns[field.key];
+    const cell = doc.createElementNS(ns, 'c');
+    cell.setAttribute('r', letters(col) + number);
+    const stamp = field.kind === 'date' || field.kind === 'day', stampAsText = field.kind === 'date' ? dateAsText : dayAsText;
+    const style = field.kind === 'date' ? dateStyle : field.kind === 'day' ? dayStyle : styleOf.get(col);
+    if (style) cell.setAttribute('s', style);
+    const numeric = field.kind === 'number' || (field.kind === 'mixed' && /^-?\d+(\.\d+)?$/.test(String(value).trim()));
+    if (stamp && !stampAsText) {
+      const serial = (Date.UTC(value.getFullYear(), value.getMonth(), value.getDate(), value.getHours(), value.getMinutes(), value.getSeconds()) - Date.UTC(1899, 11, 30)) / 86400000;
+      cell.append(Object.assign(doc.createElementNS(ns, 'v'), {textContent: String(serial)}));
+    } else if (numeric) {
+      cell.append(Object.assign(doc.createElementNS(ns, 'v'), {textContent: String(Number(value))}));
+    } else {
+      const text = field.kind === 'day'
+        ? value.getFullYear() + '-' + String(value.getMonth() + 1).padStart(2, '0') + '-' + String(value.getDate()).padStart(2, '0')
+        : field.kind === 'date'
+        ? value.getFullYear() + '-' + String(value.getMonth() + 1).padStart(2, '0') + '-' + String(value.getDate()).padStart(2, '0') + ' ' + String(value.getHours()).padStart(2, '0') + ':' + String(value.getMinutes()).padStart(2, '0') + ':' + String(value.getSeconds()).padStart(2, '0')
+        : cleanText(value);
+      cell.setAttribute('t', 'inlineStr');
+      const is = doc.createElementNS(ns, 'is'), t = doc.createElementNS(ns, 't');
+      t.setAttribute('xml:space', 'preserve');
+      t.textContent = text;
+      is.append(t); cell.append(is);
+    }
+    cells.push([col, cell]);
+  }
+  cells.push(...kept);
+  cells.sort((a, b) => a[0] - b[0]);
+  row.append(...cells.map(c => c[1]));
+  const after = all(data, 'row').find(r => +r.getAttribute('r') > number);
+  if (after) data.insertBefore(row, after); else data.append(row);
+  });
+  const dimension = all(root, 'dimension')[0];
+  if (dimension) {
+    const widest = Math.max(...Object.values(columns), 0);
+    const ref = dimension.getAttribute('ref') || 'A1';
+    const first = ref.split(':')[0];
+    const lastColumn = Math.max(widest, ref.includes(':') ? columnIndex(ref.split(':')[1]) : 0);
+    dimension.setAttribute('ref', first + ':' + letters(lastColumn) + Math.max(start + batch.length - 1, ref.includes(':') ? +ref.split(':')[1].replace(/[A-Z]/g, '') : 1));
+  }
+  const encoder = new TextEncoder();
+  const sheetXml = serialize(doc);
+  const stylesXml = styles || await book.zip.text('xl/styles.xml');
+  const problem = verifySheet(sheetXml, stylesXml, styles);
+  if (problem) throw new Error('This save would damage the workbook (' + problem + '), so nothing was written.');
+  const replacements = new Map([[target.sheet.path, encoder.encode(sheetXml)]]);
+  if (styles) replacements.set('xl/styles.xml', encoder.encode(styles));
+  return {blob: rewriteZip(buffer, replacements), row: number};
+}
+
+/* ---------- download the workbook ---------- */
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const xmlText = v => String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function makeZip(files) {                        // stored (uncompressed) zip of [name, bytes] pairs
+  const encoder = new TextEncoder(), parts = [], central = [];
+  let position = 0;
+  for (const [name, data] of files) {
+    const nameBytes = encoder.encode(name), crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+    local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, nameBytes.length, true);
+    parts.push(new Uint8Array(local.buffer), nameBytes, data);
+    const head = new DataView(new ArrayBuffer(46));
+    head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true); head.setUint16(8, 0x0800, true);
+    head.setUint32(16, crc, true); head.setUint32(20, data.length, true); head.setUint32(24, data.length, true); head.setUint16(28, nameBytes.length, true); head.setUint32(42, position, true);
+    central.push(new Uint8Array(head.buffer), nameBytes);
+    position += 30 + nameBytes.length + data.length;
+  }
+  const size = central.reduce((n, part) => n + part.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, position, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type: XLSX_TYPE});
+}
+function buildXlsx(list) {                       // a new workbook from the records on screen (used for the demo data)
+  const encoder = new TextEncoder(), letter = i => String.fromCharCode(65 + i);
+  const serial = d => (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) - Date.UTC(1899, 11, 30)) / 86400000;
+  const text = (ref, v, style) => '<c r="' + ref + '" t="inlineStr"' + (style ? ' s="' + style + '"' : '') + '><is><t xml:space="preserve">' + xmlText(v) + '</t></is></c>';
+  const COLS = [...FIELDS]; COLS.splice(FIELDS.findIndex(f => f.key === 'reading') + 1, 0, {key: '__avg', label: 'Average Fail Reading', kind: 'avg'});
+  const rows = ['<row r="1">' + COLS.map((f, i) => text(letter(i) + '1', f.label, 3)).join('') + '</row>'];
+  list.forEach((r, n) => {
+    const at = n + 2;
+    rows.push('<row r="' + at + '">' + COLS.map((f, i) => {
+      const ref = letter(i) + at;
+      if (f.kind === 'avg') { const list = (r.sites || []).map(x => x.value); return list.length ? '<c r="' + ref + '"><v>' + Math.round(list.reduce((a, b) => a + b, 0) / list.length * 10000) / 10000 + '</v></c>' : ''; }
+      const v = r[f.key];
+      if (v === null || v === undefined || v === '' || v === '(blank)') return '';
+      if (f.kind === 'day') return v instanceof Date && !isNaN(v) ? '<c r="' + ref + '" s="4"><v>' + Math.round(serial(v)) + '</v></c>' : '';
+      if (f.kind === 'date') return v instanceof Date && !isNaN(v) ? '<c r="' + ref + '" s="1"><v>' + serial(v) + '</v></c>' : '';
+      if (typeof v === 'number') return '<c r="' + ref + '"><v>' + v + '</v></c>';
+      return text(ref, v, f.area ? 2 : 0);
+    }).join('') + '</row>');
+  });
+  const widths = [12, 8, 14, 11, 20, 20, 8, 8, 13, 11, 24, 18, 9, 12, 7, 8, 26, 9];
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const sheet = head + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:' + letter(COLS.length - 1) + (list.length + 1) + '"/>' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>' +
+    '<cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
+    '<sheetData>' + rows.join('') + '</sheetData></worksheet>';
+  const styles = head + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/></numFmts>' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>';
+  const files = [
+    ['[Content_Types].xml', head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', head + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', styles],
+    ['xl/worksheets/sheet1.xml', sheet]
+  ];
+  return makeZip(files.map(([name, xml]) => [name, encoder.encode(xml)]));
+}
+/* ---------- reading the workbook safely ---------- */
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const fileChanged = e => !!e && (e.name === 'InvalidStateError' || e.name === 'NotReadableError');
+const CHANGED = 'The workbook changed on disk while the dashboard was reading it (Excel, OneDrive or another program saved it at that moment). Wait a few seconds and try again.';
+let loadedStamp = null;                          // lastModified:size of the workbook as last read, to notice changes made by other people
+async function readHandleFile() {               // gets the file again and retries when it changes underneath the read
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try { const file = await handle.getFile(); return {file, buffer: await file.arrayBuffer()}; }
+    catch (e) { if (!fileChanged(e)) throw e; await sleep(500 * (attempt + 1)); }
+  }
+  throw new Error(CHANGED);
+}
+async function readPickedFile(file) {           // a file chosen with the plain file picker is a snapshot: it cannot be read again after it changed
+  try { return await file.arrayBuffer(); }
+  catch (e) {
+    if (fileChanged(e)) throw new Error('This workbook was changed on disk after it was opened, so the browser no longer lets the dashboard read that copy. Click Connect workbook and choose the file again.');
+    throw e;
+  }
+}
+/* The downloaded copy gets an "Average Fail Reading" column right after Fail Reading. The workbook itself is never changed.
+   Columns to the right move over by one. When the sheet holds things that would break if columns moved (formulas, tables, named
+   ranges, links), the new column goes at the end of the data instead, so nothing existing is touched. */
+async function addAverageColumn(buffer) {
+  const book = await readWorkbook(buffer);
+  let target = null;
+  for (const sheet of book.sheets) {
+    const xml = await book.zip.text(sheet.path);
+    if (!xml) continue;
+    const rows = readRows(xml, book.shared), found = findColumns(rows);
+    if (found) { target = {sheet, xml, rows, ...found}; break; }
+  }
+  if (!target || !('reading' in target.columns)) return {blob: new Blob([buffer], {type: XLSX_TYPE}), note: 'the workbook has no Fail Reading column'};
+  const headerKeys = (target.rows[target.row] || []).map(headerKey);
+  if (headerKeys.includes('averagefailreading')) return {blob: new Blob([buffer], {type: XLSX_TYPE}), note: 'it already has an Average Fail Reading column'};
+  const workbookXml = (await book.zip.text('xl/workbook.xml')) || '';
+  const doc = parseXml(target.xml), root = doc.documentElement, ns = root.namespaceURI;
+  const hasHard = all(doc, 'f').length || all(doc, 'tablePart').length || all(doc, 'hyperlink').length || /<definedName\s/.test(workbookXml);
+  const data = all(doc, 'sheetData')[0], dataRows = all(data, 'row');
+  let widest = 0;
+  for (const c of all(data, 'c')) widest = Math.max(widest, columnIndex(c.getAttribute('r')) + 1);
+  const at = hasHard ? widest : target.columns.reading + 1;          // 0-based position of the new column
+  const shift = !hasHard;
+  const move = ref => ref.replace(/(\$?)([A-Z]{1,3})(\$?\d+)/g, (all_, d1, col, rest) => { const i = columnIndex(col + '1'); return d1 + (i >= at ? letters(i + 1) : col) + rest; });
+  const headerRow = target.row + 1;
+  let lastData = target.row;
+  for (let r = target.row + 1; r < target.rows.length; r++) if ((target.rows[r] || []).some(v => v !== null && v !== undefined && v !== '')) lastData = r;
+  for (const row of dataRows) {
+    const number = +row.getAttribute('r');
+    row.removeAttribute('spans');
+    const cells = all(row, 'c');
+    let headStyle = null;
+    if (shift) for (const c of cells) {
+      const i = columnIndex(c.getAttribute('r'));
+      if (i >= at) c.setAttribute('r', letters(i + 1) + number);
+    }
+    for (const c of cells) if (number === headerRow && columnIndex(c.getAttribute('r')) === target.columns.reading) headStyle = c.getAttribute('s');
+    let cell = null;
+    if (number === headerRow) {
+      cell = doc.createElementNS(ns, 'c'); cell.setAttribute('r', letters(at) + number); cell.setAttribute('t', 'inlineStr');
+      if (headStyle) cell.setAttribute('s', headStyle);
+      const is = doc.createElementNS(ns, 'is'), t = doc.createElementNS(ns, 't'); t.setAttribute('xml:space', 'preserve'); t.textContent = 'Average Fail Reading'; is.append(t); cell.append(is);
+    } else if (number > headerRow && number - 1 <= lastData) {
+      const list = parseReadings((target.rows[number - 1] || [])[target.columns.reading]).map(x => x.value);
+      if (list.length) {
+        cell = doc.createElementNS(ns, 'c'); cell.setAttribute('r', letters(at) + number);
+        const v = doc.createElementNS(ns, 'v'); v.textContent = String(Math.round(list.reduce((a, b) => a + b, 0) / list.length * 10000) / 10000); cell.append(v);
+      }
+    }
+    if (!cell) continue;
+    const later = all(row, 'c').find(c => columnIndex(c.getAttribute('r')) > at);
+    if (later) row.insertBefore(cell, later); else row.append(cell);
+  }
+  if (shift) {
+    for (const el of all(root, 'mergeCell')) el.setAttribute('ref', move(el.getAttribute('ref')));
+    for (const el of all(root, 'autoFilter')) if (el.getAttribute('ref')) el.setAttribute('ref', move(el.getAttribute('ref')));
+    for (const el of [...all(root, 'conditionalFormatting'), ...all(root, 'dataValidation')]) if (el.getAttribute('sqref')) el.setAttribute('sqref', move(el.getAttribute('sqref')));
+  }
+  let colsEl = all(root, 'cols')[0];
+  if (!colsEl) { colsEl = doc.createElementNS(ns, 'cols'); data.parentNode.insertBefore(colsEl, data); }
+  const one = at + 1;
+  for (const c of all(colsEl, 'col')) {
+    const lo = +c.getAttribute('min'), hi = +c.getAttribute('max');
+    if (shift && lo >= one) { c.setAttribute('min', lo + 1); c.setAttribute('max', hi + 1); } else if (shift && hi >= one) c.setAttribute('max', hi + 1);
+  }
+  if (!all(colsEl, 'col').some(c => +c.getAttribute('min') <= one && +c.getAttribute('max') >= one)) {
+    const col = doc.createElementNS(ns, 'col'); col.setAttribute('min', one); col.setAttribute('max', one); col.setAttribute('width', '20'); col.setAttribute('customWidth', '1');
+    const next = all(colsEl, 'col').find(c => +c.getAttribute('min') > one);
+    if (next) colsEl.insertBefore(col, next); else colsEl.append(col);
+  }
+  const dimension = all(root, 'dimension')[0];
+  if (dimension) {
+    const ref = dimension.getAttribute('ref') || 'A1', first = ref.split(':')[0], end = ref.includes(':') ? ref.split(':')[1] : ref;
+    dimension.setAttribute('ref', first + ':' + letters(Math.max(columnIndex(end) + (shift ? 1 : 0), at)) + end.replace(/[A-Z]/g, ''));
+  }
+  const sheetXml = serialize(doc);
+  const problem = verifySheet(sheetXml, await book.zip.text('xl/styles.xml'), null);
+  if (problem) return {blob: new Blob([buffer], {type: XLSX_TYPE}), note: problem};
+  return {blob: rewriteZip(buffer, new Map([[target.sheet.path, new TextEncoder().encode(sheetXml)]])), placed: shift ? 'next to Fail Reading' : 'at the end of the data, because this sheet has formulas, tables or links that must not move'};
+}
+async function downloadWorkbook() {
+  try {
+    let blob, extra = null;
+    if (isDemo) blob = buildXlsx(records);
+    else if (handle) {
+      if (await handle.queryPermission({mode: 'read'}) !== 'granted' && await handle.requestPermission({mode: 'read'}) !== 'granted') throw new Error('Permission to read the workbook was not granted.');
+      extra = await addAverageColumn((await readHandleFile()).buffer);
+    } else if (lastFile) extra = await addAverageColumn(await readPickedFile(lastFile));
+    else return;
+    if (extra) blob = extra.blob;
+    const name = 'Test_Log_' + dayInput(new Date()) + '.xlsx';
+    const link = h('a', {href: URL.createObjectURL(blob), download: name});
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    notice('Downloaded ' + name + (isDemo ? ' (built from the demo data, with an Average Fail Reading column next to Fail Reading).' : extra && extra.placed ? ' with all records saved so far. The Average Fail Reading column was added ' + extra.placed + '. Your workbook itself was not changed.' : ' with all records saved so far. The Average Fail Reading column could not be added (' + (extra && extra.note) + '), so this is a plain copy.'), extra && !extra.placed ? 'warn' : 'ok');
+  } catch (error) { notice(error.message || String(error), 'error'); }
+}
+$('download').addEventListener('click', downloadWorkbook);
+
+/* ---------- device colors ---------- */
+function ranking() {
+  const totals = new Map();
+  for (const r of itemRecords) totals.set(r.device, (totals.get(r.device) || 0) + 1);
+  return [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+}
+let order = [];
+function colorFor(device) {
+  if (overrides[device]) return overrides[device];
+  const i = order.indexOf(device);
+  return i >= 0 && i < MAX_SERIES ? PALETTE[i] : OTHER.color;
+}
+
+/* ---------- bars: the last 5 weeks, then the latest 7 days one bar per day ---------- */
+const WEEK_BARS = 5;
+function weekNumber(start) {
+  const last = new Date(start); last.setDate(last.getDate() + 6);
+  let n = isoWeek(last) + weekSettings.shift;
+  if (n < 1) n += 52; else if (n > 53) n -= 52;
+  return n;
+}
+const monthDay = d => d.toLocaleDateString('en-US', {month: 'short'});
+let chartAsOf = null;                            // null follows today; otherwise the last day the chart shows
+let chartMode = 'recent';                        // 'recent' (5 weeks + 7 days), 'weeks' or 'months' (all time)
+const MAX_PERIODS = {weeks: 156, months: 120};   // guards against a mistyped year creating thousands of bars
+let allTimeNote = '';
+function makeAllBars() {                         // one bar for every week (or month) from the first record to today or the latest record
+  const dated = itemRecords.filter(r => reportDay(r));
+  if (!dated.length) return null;
+  const today = dayStart(new Date());
+  let first = reportDay(dated[0]), lastDate = first;
+  for (const r of dated) { const d = reportDay(r); if (d < first) first = d; if (d > lastDate) lastDate = d; }
+  const end = dayStart(lastDate) > today ? dayStart(lastDate) : today;
+  const weekly = chartMode === 'weeks', bars = [];
+  let start;
+  if (weekly) { start = dayStart(first); start.setDate(start.getDate() - ((start.getDay() - weekSettings.start + 7) % 7)); }
+  else start = new Date(first.getFullYear(), first.getMonth(), 1);
+  const next = d => weekly ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7) : new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  const all = [];
+  for (let d = start; d <= end; d = next(d)) all.push(d);
+  const cap = MAX_PERIODS[chartMode], used = all.slice(-cap);
+  const years = new Set(used.map(d => d.getFullYear()));
+  for (const d of used) {
+    const stop = next(d), lastDay = new Date(stop.getFullYear(), stop.getMonth(), stop.getDate() - 1);
+    if (weekly) {
+      const range = d.getMonth() === lastDay.getMonth() ? short(d) + '-' + lastDay.getDate() : short(d) + '-' + short(lastDay);
+      bars.push({kind: 'period', avg: true, fullStop: stop, week: new Map(), start: d, stop, counts: new Map(), label: 'WW' + weekNumber(d), sub: range + (years.size > 1 ? " '" + String(lastDay.getFullYear()).slice(2) : ''),
+        full: 'WW' + weekNumber(d) + ', ' + short(d) + ' to ' + short(lastDay) + ', ' + lastDay.getFullYear()});
+    } else {
+      bars.push({kind: 'period', start: d, stop, counts: new Map(), label: monthDay(d), sub: String(d.getFullYear()),
+        full: d.toLocaleDateString('en-US', {month: 'long', year: 'numeric'})});
+    }
+  }
+  allTimeNote = 'All records from ' + short(used[0]) + ', ' + used[0].getFullYear() + ' to ' + short(end) + ', ' + end.getFullYear() + ', one bar per ' + (weekly ? 'week' : 'month') + '.' +
+    (all.length > used.length ? ' Older records are left out: the chart shows at most ' + cap + (weekly ? ' weeks.' : ' months.') : '');
+  return bars;
+}
+/* Workweek bars show the average per day: the alarms of the whole workweek divided by 7, for each device and for the week.
+   Daily and monthly bars show plain counts. */
+const barValue = (bar, key) => bar.avg ? (bar.week.get(key) || 0) / 7 : bar.counts.get(key) || 0;
+const barSum = (bar, keys = [...(bar.avg ? bar.week : bar.counts).keys()]) => keys.reduce((sum, k) => sum + ((bar.avg ? bar.week : bar.counts).get(k) || 0), 0) / (bar.avg ? 7 : 1);
+const avgText = n => n.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const barText = (bar, n) => bar.avg ? avgText(n) : fmt(n);
+function makeBars() {
+  if (chartMode !== 'recent') { const all = makeAllBars(); if (all) return all; }
+  return makeRecentBars();
+}
+function makeRecentBars() {
+  const today = chartAsOf ? new Date(chartAsOf) : dayStart(new Date());
+  const dailyStart = new Date(today); dailyStart.setDate(dailyStart.getDate() - 6);
+  const monday = new Date(dailyStart); monday.setDate(monday.getDate() - ((monday.getDay() - weekSettings.start + 7) % 7));
+  if (monday >= dailyStart) monday.setDate(monday.getDate() - 7);      // weeks that start before the daily bars
+  const bars = [];
+  for (let i = WEEK_BARS - 1; i >= 0; i--) {
+    const start = new Date(monday); start.setDate(start.getDate() - 7 * i);
+    const fullStop = new Date(start); fullStop.setDate(fullStop.getDate() + 7);
+    const stop = fullStop > dailyStart ? new Date(dailyStart) : fullStop;
+    const last = new Date(fullStop); last.setDate(last.getDate() - 1);
+    const week = 'WW' + weekNumber(start);
+    const range = start.getTime() === last.getTime() ? short(start) : start.getMonth() === last.getMonth() ? short(start) + '-' + last.getDate() : short(start) + '-' + short(last);
+    bars.push({kind: 'week', avg: true, fullStop, week: new Map(), start, stop, counts: new Map(), label: week, sub: range,
+      full: week + ', ' + short(start) + ' to ' + short(last)});
+  }
+  for (let i = 6; i >= 0; i--) {
+    const start = new Date(today); start.setDate(start.getDate() - i);
+    const stop = new Date(start); stop.setDate(stop.getDate() + 1);
+    bars.push({kind: 'day', start, stop, counts: new Map(), latest: i === 0,
+      label: start.getDate() + '-' + monthDay(start), sub: i === 0 && !chartAsOf ? 'Today' : start.toLocaleDateString('en-US', {weekday: 'short'}),
+      full: start.toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'})});
+  }
+  return bars;
+}
+function niceStep(max) {
+  for (const step of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]) if (max / step <= 5) return step;
+  return 10000;
+}
+
+/* ---------- tooltip ---------- */
+const tip = $('tip');
+function showTip(event, content) {
+  tip.replaceChildren(...content);
+  tip.hidden = false;
+  const box = tip.getBoundingClientRect();
+  tip.style.left = Math.min(window.innerWidth - box.width - 8, Math.max(8, event.clientX + 14)) + 'px';
+  tip.style.top = Math.max(8, event.clientY - box.height - 12) + 'px';
+}
+const hideTip = () => { tip.hidden = true; };
+document.addEventListener('pointerdown', event => { if (!event.target.closest('.seg, .pt')) hideTip(); });
+function hover(node, content) {
+  const show = event => showTip(event, content());
+  node.addEventListener('pointerenter', show);
+  node.addEventListener('pointermove', show);
+  node.addEventListener('pointerdown', show);
+  node.addEventListener('pointerleave', hideTip);
+}
+
+/* ---------- stacked chart ---------- */
+function drawStack(el, bars, series, summary) {
+  el.replaceChildren();
+  const active = series.filter(s => !hidden.has(s.key));
+  const totals = bars.map(b => active.reduce((sum, s) => sum + barValue(b, s.key), 0));
+  const grand = totals.reduce((a, b) => a + b, 0);
+  if (!grand) {
+    el.append(h('div', {class: 'none'}, active.length ? 'No records with a Trigger Date & Time in this period.' : 'All device types are hidden. Select one in the legend to show it.'));
+    return;
+  }
+  const periodBars = bars.length && bars[0].kind === 'period';
+  const W = Math.max(el.clientWidth, 760, periodBars ? 40 + bars.length * (chartMode === 'weeks' ? 66 : 58) : 0);
+  const H = Math.round(Math.min(380, Math.max(280, W * 0.28)));
+  const m = {l: 34, r: 6, t: 36, b: 46};
+  const innerW = W - m.l - m.r, innerH = H - m.t - m.b;
+  const max = Math.max(...totals), step = niceStep(max), top = Math.ceil(max / step) * step;
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': summary});
+  for (let v = 0; v <= top; v += step) {
+    const y = m.t + innerH - (v / top) * innerH;
+    svg.append(svgEl('line', {x1: m.l, x2: W - m.r, y1: y, y2: y, class: v === 0 ? 'base' : 'grid'}));
+    const t = svgEl('text', {x: m.l - 6, y: y + 4, 'text-anchor': 'end', class: 'axis'});
+    t.textContent = v;
+    svg.append(t);
+  }
+  const band = innerW / bars.length, bw = Math.min(56, band * 0.66);
+  if (periodBars) {
+    const g = svgEl('text', {x: m.l + 4, y: 14, class: 'grp'}); g.textContent = chartMode === 'weeks' ? 'All time, by week (average per day, ÷ 7)' : 'All time, by month';
+    svg.append(g);
+  } else {
+    const weeks = bars.filter(b => b.kind === 'week').length;
+    const cut = m.l + band * weeks;
+    svg.append(svgEl('line', {x1: cut, x2: cut, y1: 6, y2: m.t + innerH, class: 'split'}));
+    const g1 = svgEl('text', {x: m.l + 4, y: 14, class: 'grp'}); g1.textContent = 'Workweeks (average per day, ÷ 7)';
+    const g2 = svgEl('text', {x: cut + 10, y: 14, class: 'grp'}); g2.textContent = 'Latest 7 days (count)';
+    svg.append(g1, g2);
+  }
+  bars.forEach((bar, i) => {
+    const x = m.l + band * i + (band - bw) / 2;
+    let y = m.t + innerH;
+    for (const s of active) {
+      const n = barValue(bar, s.key);
+      if (!n) continue;
+      const hgt = (n / top) * innerH;
+      y -= hgt;
+      const rect = svgEl('rect', {x, y, width: bw, height: hgt, fill: s.color, class: 'seg'});
+      hover(rect, () => [h('b', {}, s.name), ' ' + (bar.avg ? 'average ' : '') + barText(bar, n) + ' of ' + barText(bar, totals[i]), h('br'),
+        ...(bar.avg ? [fmt(bar.week.get(s.key)) + (bar.week.get(s.key) === 1 ? ' alarm' : ' alarms') + ' ÷ 7 days', h('br')] : []), bar.full, h('br'), 'Select to see this workweek per device.']);
+      rect.style.cursor = 'pointer';
+      rect.addEventListener('click', () => pickWeek(bar));
+      svg.append(rect);
+      if (hgt >= 15 && bw >= 22) {
+        const label = svgEl('text', {x: x + bw / 2, y: y + hgt / 2 + 4, 'text-anchor': 'middle', class: 'segn', fill: inkFor(s.color)});
+        label.textContent = barText(bar, n);
+        svg.append(label);
+      }
+    }
+    if (totals[i]) {
+      const t = svgEl('text', {x: x + bw / 2, y: y - 6, 'text-anchor': 'middle', class: 'total'});
+      t.textContent = bar.avg ? 'avg ' + avgText(totals[i]) : fmt(totals[i]);
+      svg.append(t);
+    }
+    const l1 = svgEl('text', {x: x + bw / 2, y: m.t + innerH + 17, 'text-anchor': 'middle', class: 'lab1', 'font-weight': bar.latest ? '700' : '400'});
+    l1.textContent = bar.label;
+    const l2 = svgEl('text', {x: x + bw / 2, y: m.t + innerH + 32, 'text-anchor': 'middle', class: 'lab2'});
+    l2.textContent = bar.sub;
+    svg.append(l1, l2);
+  });
+  el.append(svg);
+}
+
+function renderLegend(series, counts, since) {
+  const box = $('legend');
+  box.replaceChildren();
+  for (const s of series) {
+    const on = !hidden.has(s.key);
+    const chip = h('span', {class: 'chip' + (s.key === OTHER.key ? ' static' : '')});
+    if (s.key === OTHER.key) chip.append(h('span', {class: 'swatch', style: 'background:' + s.color + ';margin:0 8px 0 12px'}));
+    else {
+      const picker = h('input', {type: 'color', value: s.color, 'aria-label': 'Color for ' + s.name, title: 'Choose a color for ' + s.name});
+      picker.addEventListener('input', () => { overrides[s.key] = picker.value; try { localStorage.setItem('dashboard-device-colors', JSON.stringify(overrides)); } catch (e) {} render(); });
+      chip.append(picker);
+    }
+    const toggle = h('button', {type: 'button', 'aria-pressed': String(on), title: (on ? 'Hide ' : 'Show ') + s.name + '. Count: records from ' + short(since) + ' to today.'},
+      s.name, h('span', {class: 'n'}, fmt(counts.get(s.key) || 0)));
+    toggle.addEventListener('click', () => { hidden.has(s.key) ? hidden.delete(s.key) : hidden.add(s.key); render(); });
+    chip.append(toggle);
+    box.append(chip);
+  }
+}
+/* ---------- the workweek per device ---------- */
+let weekPick = null;                             // null follows the week of the chart's date
+function weekStartOf(day) { const d = dayStart(day); d.setDate(d.getDate() - ((d.getDay() - weekSettings.start + 7) % 7)); return d; }
+function pickWeek(bar) {
+  if (!bar || chartMode === 'months' && bar.kind === 'period') return;
+  weekPick = weekStartOf(bar.start);
+  if (lastView) renderWeekBlock(lastView.series, lastView.slot);
+  $('weekBlock').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+let weekView = null;                             // what the workweek table shows, for the copied picture
+function renderWeekBlock(series, slot) {
+  const box = $('weekBlock');
+  box.replaceChildren();
+  const today = dayStart(new Date());
+  /* The table follows the last day of the bar chart: the "Chart as of" date, or today. In that day's workweek, later days are left out,
+     exactly like the bars, and the first column counts that day. */
+  const anchor = chartMode === 'recent' && chartAsOf ? dayStart(chartAsOf) : today, isToday = dayKey(anchor) === dayKey(today);
+  const ref = weekPick || anchor;
+  const start = weekStartOf(ref), stop = new Date(start); stop.setDate(stop.getDate() + 7);
+  const last = new Date(stop); last.setDate(last.getDate() - 1);
+  const thisWeek = dayKey(start) === dayKey(weekStartOf(today)), hasDay = dayKey(start) === dayKey(weekStartOf(anchor));
+  const counts = new Map(), todays = new Map();   // todays: alarms whose Report Date is the anchor day
+  for (const r of itemRecords) {
+    const day = reportDay(r);
+    if (!day || day < start || day >= stop || (hasDay && day > anchor)) continue;
+    const key = slot(r.device);
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (dayKey(day) === dayKey(anchor)) todays.set(key, (todays.get(key) || 0) + 1);
+  }
+  const rows = series.filter(s => counts.get(s.key)).sort((a, b) => counts.get(b.key) - counts.get(a.key) || a.name.localeCompare(b.name));
+  const total = rows.reduce((sum, s) => sum + counts.get(s.key), 0);
+  const name = 'WW' + weekNumber(start);
+  const head = h('div', {class: 'wkhead'}, h('h3', {}, (thisWeek ? 'This workweek: ' : 'Workweek ') + name),
+    h('span', {class: 'note'}, short(start) + ' to ' + short(last) + ', ' + last.getFullYear() + (hasDay && !isToday ? ' (up to ' + short(anchor) + ')' : '')));
+  if (weekPick && !hasDay) {
+    const back = h('button', {type: 'button'}, isToday ? 'Back to this week' : 'Back to WW' + weekNumber(weekStartOf(anchor)));
+    back.addEventListener('click', () => { weekPick = null; renderWeekBlock(series, slot); });
+    head.append(back);
+  }
+  box.append(head);
+  weekView = {title: (thisWeek ? 'This workweek: ' : 'Workweek ') + name, range: head.querySelector('.note').textContent, total,
+    day: hasDay ? [isToday ? 'Today' : anchor.toLocaleDateString('en-US', {weekday: 'short'}), short(anchor)] : null,
+    dayTotal: [...todays.values()].reduce((x, y) => x + y, 0),
+    rows: rows.map(s => ({name: s.name, color: s.color, n: counts.get(s.key), day: todays.get(s.key) || 0}))};
+  if (!total) { box.append(h('p', {class: 'hint'}, 'No alarms recorded in this workweek' + (hasDay && !isToday ? ' up to ' + short(anchor) : hasDay ? ' yet' : '') + '.')); return; }
+  const average = s => counts.get(s.key) / 7, biggest = Math.max(...rows.map(average));
+  box.append(h('div', {class: 'tablewrap'}, h('table', {},
+    h('thead', {}, h('tr', {}, hasDay ? h('th', {class: 'today'}, isToday ? 'Today' : anchor.toLocaleDateString('en-US', {weekday: 'short'}), h('span', {class: 'subh'}, short(anchor))) : null, h('th', {}, 'Device Type'), h('th', {class: 'num'}, 'Average'), h('th', {class: 'num'}, 'Total Alarm'), h('th', {class: 'num'}, 'Share'))),
+    h('tbody', {}, ...rows.map(s => { const n = counts.get(s.key); return h('tr', {},
+      hasDay ? h('td', {class: 'today' + (todays.get(s.key) ? '' : ' zero')}, fmt(todays.get(s.key) || 0)) : null,
+      h('td', {}, h('span', {class: 'dev'}, h('span', {class: 'swatch', style: 'background:' + s.color}), s.name)),
+      h('td', {class: 'num'}, h('span', {class: 'bar', style: 'background:' + s.color + ';width:' + Math.max(3, Math.round(average(s) / biggest * 70)) + 'px'}), avgText(average(s))),
+      h('td', {class: 'num'}, fmt(n)),
+      h('td', {class: 'num'}, Math.round(n / total * 100) + '%')); })),
+    h('tfoot', {}, h('tr', {}, hasDay ? h('td', {class: 'today'}, fmt([...todays.values()].reduce((x, y) => x + y, 0))) : null, h('td', {}, 'All devices'), h('td', {class: 'num'}, avgText(total / 7)), h('td', {class: 'num'}, fmt(total)), h('td', {class: 'num'}, '100%'))))));
+}
+function renderSummary(bars, series, counts) {
+  const split = bars.findIndex(b => b.kind === 'day');
+  const head = h('tr', {}, h('th', {}, 'Device Type'), ...bars.map((b, i) => h('th', {title: b.full, class: i === split ? 'sep' : ''}, b.label + (b.avg ? ' avg' : ''), h('span', {class: 'subh'}, b.sub))), h('th', {class: 'sep'}, 'Total'));
+  const body = series.map(s => h('tr', {class: hidden.has(s.key) ? 'off' : ''},
+    h('td', {}, h('span', {class: 'dev'}, h('span', {class: 'swatch', style: 'background:' + s.color}), s.name)),
+    ...bars.map((b, i) => { const n = barValue(b, s.key); return h('td', {class: (n ? '' : 'zero') + (i === split ? ' sep' : '')}, n ? barText(b, n) : '0'); }),
+    h('td', {class: 'sep'}, fmt(counts.get(s.key) || 0))));
+  const colTotals = bars.map(b => [...b.counts.values()].reduce((a, c) => a + c, 0));
+  const foot = h('tr', {}, h('td', {}, 'Total'), ...bars.map((b, i) => h('td', {class: i === split ? 'sep' : ''}, barSum(b) ? barText(b, barSum(b)) : '0')), h('td', {class: 'sep'}, fmt(colTotals.reduce((a, c) => a + c, 0))));
+  $('summary').replaceChildren(h('table', {}, h('thead', {}, head), h('tbody', {}, ...body), h('tfoot', {}, foot)));
+}
+function render() {
+  if (!records.length) return;
+  order = ranking();
+  const known = new Set(order.slice(0, MAX_SERIES));
+  const series = order.slice(0, MAX_SERIES).map(name => ({key: name, name, color: colorFor(name)}));
+  if (order.length > MAX_SERIES) series.push({...OTHER});
+  const slot = d => known.has(d) ? d : OTHER.key;
+  const bars = makeBars();
+  const counts = new Map();
+  for (const r of itemRecords) {
+    const day = reportDay(r);
+    if (!day) continue;
+    const key = slot(r.device);
+    const whole = bars.find(b => b.avg && day >= b.start && day < b.fullStop);
+    if (whole) { whole.week.set(key, (whole.week.get(key) || 0) + 1); }
+    const bar = bars.find(b => day >= b.start && day < b.stop);
+    if (!bar) continue;
+    bar.counts.set(key, (bar.counts.get(key) || 0) + 1);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  renderLegend(series, counts, bars[0].start);
+  const weeks = bars.filter(b => b.kind === 'week');
+  updateAsOf(bars);
+  updateWeekButton();
+  lastView = {bars, series, counts, slot};
+  drawStack($('weekChart'), bars, series, bars[0].kind === 'period' ? 'Stacked bar chart of device type triggers for all time, one bar per ' + (chartMode === 'weeks' ? 'week' : 'month') + '.' : 'Stacked bar chart of device type triggers for the last ' + weeks.length + ' weeks and the latest 7 days.');
+  renderSummary(bars, series, counts);
+  renderWeekBlock(series, slot);
+  renderDay();
+  renderSearch();
+}
+
+function updateAsOf(bars) {
+  const last = bars[bars.length - 1].start, allTime = bars[0].kind === 'period';
+  $('chartMode').value = allTime ? chartMode : 'recent';
+  $('asOf').closest('.asofset').hidden = allTime;
+  $('asOf').value = dayInput(last);
+  $('asOfToday').hidden = !chartAsOf;
+  const old = $('asOfNote');
+  if (old) old.remove();
+  const note = allTime ? allTimeNote : chartAsOf ? 'Showing the 5 weeks and 7 days up to ' + last.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) + '.' : '';
+  if (note) $('asOf').closest('.asof').prepend(h('span', {id: 'asOfNote', class: 'note'}, note));
+}
+
+/* ---------- daily summary: the items recorded on one day ---------- */
+let dayShown = null;                             // null follows today
+let dayTab = 'details';                          // 'details' or 'average'
+const dayInput = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+function renderDay() {
+  const day = dayShown || dayStart(new Date()), key = dayKey(day);
+  $('dayPick').value = dayInput(day);
+  const list = records.filter(r => { const d = reportDay(r); return d && dayKey(d) === key; });
+  $('dayNote').textContent = source && 'report' in source.columns ? 'Grouped by Report Date, so a record triggered after midnight can belong to the previous day.' : 'Grouped by Trigger Date & Time. Add a Report Date column to the workbook to group by report day.';
+  const groups = new Map();
+  list.forEach((r, i) => {
+    const hasNumber = r.n !== null && r.n !== undefined && r.n !== '';
+    const k = hasNumber ? 'n' + r.n + '|' + r.device : 'row' + i;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  });
+  const items = [...groups.values()].map(g => g.sort((a, b) => a.date - b.date))
+    .sort((a, b) => (a[0].n ?? 1e9) - (b[0].n ?? 1e9) || a[0].date - b[0].date);
+  const tests = list.length;
+  const isToday = key === dayKey(new Date());
+  $('dayCount').replaceChildren(h('span', {class: 'num'}, fmt(items.length)),
+    h('span', {class: 'txt'}, (items.length === 1 ? 'item' : 'items') + ' on ' + (isToday ? 'today, ' : '') + day.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}) +
+      (tests !== items.length ? ' (' + fmt(tests) + ' test items)' : '')));
+  const box = $('dayTable');
+  box.replaceChildren();
+  if (!items.length) { box.append(h('p', {class: 'hint'}, 'No items recorded on this day.' + (isToday ? ' New records you add will appear here.' : ''))); return; }
+  const present = new Set(source ? Object.keys(source.columns) : FIELDS.map(f => f.key));
+  const rows = [...list].sort((x, y) => (x.n ?? 1e9) - (y.n ?? 1e9) || x.date - y.date);
+  $('tabDetails').setAttribute('aria-selected', String(dayTab === 'details'));
+  $('tabAverage').setAttribute('aria-selected', String(dayTab === 'average'));
+  if (dayTab === 'average') {
+    const keep = ['n', 'device', 'test', 'usl', 'lsl', 'reading'];
+    const avgCols = FIELDS.filter(f => keep.includes(f.key) && (present.has(f.key) || f.key === 'reading'));
+    const avgCell = (f, r) => {
+      if (f.key === 'reading') { const v = avgOf(r.sites.map(x => x.value)); return h('td', {}, v === null ? '-' : num(v)); }
+      if (f.key === 'test') {
+        const open = h('button', {type: 'button', class: 'lk', title: 'Show the trend and values'}, r.test || '(none)');
+        open.addEventListener('click', () => { const entry = itemIndex.get(norm(r.test)); if (entry) choose(entry); });
+        return h('td', {}, open);
+      }
+      if (f.key === 'device') return h('td', {}, r.device === '(blank)' ? '' : r.device);
+      if (f.kind === 'number') return h('td', {}, num(r[f.key]));
+      return h('td', {}, String(r[f.key] ?? ''));
+    };
+    const label = f => f.key === 'reading' ? 'Average Fail Reading' : f.label;
+    box.append(h('table', {}, h('thead', {}, h('tr', {}, ...avgCols.map(f => h('th', {}, label(f))))), h('tbody', {}, ...rows.map(r => h('tr', {}, ...avgCols.map(f => avgCell(f, r)))))));
+    return;
+  }
+  const cols = FIELDS.filter(f => present.has(f.key));
+  const cell = (f, r) => {
+    if (f.key === 'test') {
+      const open = h('button', {type: 'button', class: 'lk', title: 'Show the trend and values'}, r.test || '(none)');
+      open.addEventListener('click', () => { const entry = itemIndex.get(norm(r.test)); if (entry) choose(entry); });
+      return h('td', {}, open);
+    }
+    if (f.kind === 'date') return h('td', {}, tableStamp(r.date));
+    if (f.kind === 'day') return h('td', {}, reportDay(r) ? dayInput(reportDay(r)) : '');
+    if (f.kind === 'number') return h('td', {}, num(r[f.key]));
+    if (f.key === 'device') return h('td', {}, r.device === '(blank)' ? '' : r.device);
+    if (f.key === 'reading') {
+      /* many sites make a very tall row, so only the first two show; the rest open with the +more button */
+      const lines = String(r.reading ?? '').split('\n').map(x => x.trim()).filter(Boolean);
+      if (lines.length <= 1) return h('td', {class: 'rd'}, lines.join('\n'));
+      const text = h('span', {class: 'rdtext'}, lines[0]);
+      const more = h('button', {type: 'button', class: 'rdmore', title: lines.join('\n'), 'aria-expanded': 'false'}, '+' + (lines.length - 1) + ' more');
+      more.addEventListener('click', () => {
+        const open = more.getAttribute('aria-expanded') === 'true';
+        text.textContent = (open ? lines.slice(0, 1) : lines).join('\n');
+        more.textContent = open ? '+' + (lines.length - 1) + ' more' : 'Show less';
+        more.classList.toggle('below', !open);
+        more.setAttribute('aria-expanded', String(!open));
+      });
+      return h('td', {class: 'rd'}, text, more);
+    }
+    return h('td', {class: f.area ? 'multi' : ''}, String(r[f.key] ?? ''));
+  };
+  const statusAt = cols.findIndex(f => f.key === 'status');
+  const makeEdit = r => { const b = h('button', {type: 'button', class: 'rowedit', title: 'Edit this record'}, 'Edit'); b.addEventListener('click', () => openForm(r)); return h('td', {}, b); };
+  const headCells = cols.map(f => h('th', {}, f.label));
+  headCells.splice(statusAt + 1 || cols.length, 0, h('th', {}, ''));
+  const bodyRows = rows.map(r => {
+    const cells = cols.map(f => cell(f, r));
+    cells.splice(statusAt + 1 || cols.length, 0, makeEdit(r));
+    return h('tr', {}, ...cells);
+  });
+  box.append(h('table', {}, h('thead', {}, h('tr', {}, ...headCells)), h('tbody', {}, ...bodyRows)));
+}
+$('tabDetails').addEventListener('click', () => { dayTab = 'details'; renderDay(); });
+$('tabAverage').addEventListener('click', () => { dayTab = 'average'; renderDay(); });
+$('dayPick').addEventListener('change', () => { const v = $('dayPick').value; if (v) { const [y, m, d] = v.split('-').map(Number); dayShown = new Date(y, m - 1, d); renderDay(); } });
+const moveDay = by => { const d = new Date(dayShown || dayStart(new Date())); d.setDate(d.getDate() + by); dayShown = d; renderDay(); };
+$('dayPrev').addEventListener('click', () => moveDay(-1));
+$('dayNext').addEventListener('click', () => moveDay(1));
+$('dayToday').addEventListener('click', () => { dayShown = null; renderDay(); });
+
+/* ---------- test items ---------- */
+let itemIndex = new Map();
+function indexItems() {
+  itemIndex = new Map();
+  for (const r of records) {
+    if (!r.test) continue;
+    const key = norm(r.test);
+    let entry = itemIndex.get(key);
+    if (!entry) { entry = {key, name: r.test, count: 0, devices: new Map(), recs: []}; itemIndex.set(key, entry); }
+    entry.count++;
+    entry.devices.set(r.device, (entry.devices.get(r.device) || 0) + 1);
+    entry.recs.push(r);
+  }
+}
+const deviceDots = entry => {
+  const names = [...entry.devices.keys()];
+  if (names.length === 1) return [h('span', {class: 'swatch', style: 'background:' + colorFor(names[0])}), names[0]];
+  return [...names.slice(0, 3).map(n => h('span', {class: 'swatch', style: 'background:' + colorFor(n)})), names.length + ' devices'];
+};
+let cameFrom = null;                             // the device whose list a test item was opened from
+function choose(entry, device) { selectedKey = entry.key; deviceFilter = device || null; cameFrom = device || null; siteFilter = null; $('q').value = entry.name; renderSearch(); $('result').scrollIntoView({block: 'nearest'}); }
+function deviceStats() {
+  const stats = new Map();
+  for (const r of records) {
+    if (!r.device || r.device === '(blank)') continue;
+    const key = norm(r.device);
+    let d = stats.get(key);
+    if (!d) { d = {key, name: r.device, count: 0, tests: new Map(), latest: null}; stats.set(key, d); }
+    d.count++;
+    if (r.test) d.tests.set(norm(r.test), (d.tests.get(norm(r.test)) || 0) + 1);
+    if (r.date && (!d.latest || r.date > d.latest)) d.latest = r.date;
+  }
+  return stats;
+}
+function renderDevice(box, d) {
+  const head = h('div', {class: 'detailhead'}, h('h3', {}, h('span', {class: 'swatch', style: 'background:' + colorFor(d.name)}), ' ' + d.name));
+  const back = h('button', {type: 'button'}, 'Back to top 10');
+  back.addEventListener('click', () => { selectedKey = null; deviceFilter = null; cameFrom = null; siteFilter = null; $('q').value = ''; renderSearch(); $('q').focus(); });
+  head.append(back);
+  box.append(head);
+  box.append(h('div', {class: 'big'}, h('span', {class: 'num'}, fmt(d.count)), h('span', {class: 'txt'}, d.count === 1 ? 'failure recorded on this device' : 'failures recorded on this device')));
+  const list = [...d.tests.entries()].map(([key, count]) => ({entry: itemIndex.get(key), count})).filter(x => x.entry).sort((a, b) => b.count - a.count || a.entry.name.localeCompare(b.entry.name));
+  box.append(h('p', {class: 'meta'}, fmt(list.length) + (list.length === 1 ? ' test item' : ' test items') + ' recorded' + (d.latest ? '. Latest ' + longStamp(d.latest) + '.' : '.')));
+  if (!list.length) return;
+  box.append(h('p', {class: 'hint'}, 'Test items on this device by failure count. Select one to see its trend and values.'));
+  const most = list[0].count, rows = h('div', {class: 'ranklist'});
+  list.forEach(({entry, count}, i) => {
+    const row = h('button', {type: 'button', class: 'rank'}, h('span', {class: 'no'}, String(i + 1)), h('span', {class: 'nm', title: entry.name}, entry.name),
+      h('span', {class: 'dv'}), h('span', {class: 'bar'}, h('span', {style: 'width:' + (count / most * 100) + '%'})), h('span', {class: 'ct'}, fmt(count)));
+    row.addEventListener('click', () => choose(entry, d.name));
+    rows.append(row);
+  });
+  box.append(rows);
+}
+function renderSearch() {
+  const box = $('result');
+  box.replaceChildren();
+  const query = norm($('q').value);
+  const list = [...itemIndex.values()];
+  if (selectedKey && itemIndex.has(selectedKey)) { renderDetail(box, itemIndex.get(selectedKey)); return; }
+  selectedKey = null;
+  if (!query) {
+    const top = list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 10);
+    const most = top.length ? top[0].count : 1;
+    box.append(h('p', {class: 'hint'}, 'Top ' + top.length + ' of ' + fmt(list.length) + ' test items by failure count. Select one to see its trend and values.'));
+    const rows = h('div', {class: 'ranklist'});
+    top.forEach((entry, i) => {
+      const row = h('button', {type: 'button', class: 'rank'}, h('span', {class: 'no'}, String(i + 1)), h('span', {class: 'nm', title: entry.name}, entry.name),
+        h('span', {class: 'dv'}, ...deviceDots(entry)), h('span', {class: 'bar'}, h('span', {style: 'width:' + (entry.count / most * 100) + '%'})), h('span', {class: 'ct'}, fmt(entry.count)));
+      row.addEventListener('click', () => choose(entry));
+      rows.append(row);
+    });
+    box.append(rows);
+    return;
+  }
+  const exact = itemIndex.get(query);
+  if (exact) { selectedKey = exact.key; renderDetail(box, exact); return; }
+  const devices = deviceStats(), exactDevice = devices.get(query);
+  if (exactDevice) { renderDevice(box, exactDevice); return; }
+  const deviceMatches = [...devices.values()].filter(d => d.key.includes(query)).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const partial = list.filter(e => e.key.includes(query)).sort((a, b) => b.count - a.count);
+  if (!partial.length && !deviceMatches.length) { box.append(h('p', {class: 'hint'}, 'No test item or device matches "' + $('q').value.trim() + '". Check the spelling or try a shorter part of the name.')); return; }
+  if (deviceMatches.length) {
+    box.append(h('p', {class: 'meta'}, (deviceMatches.length === 1 ? 'Device' : 'Devices') + ' containing "' + $('q').value.trim() + '". Select one to see its test items.'));
+    const found = h('div', {class: 'matches'});
+    for (const d of deviceMatches) {
+      const b = h('button', {type: 'button'}, h('span', {}, h('span', {class: 'swatch', style: 'background:' + colorFor(d.name)}), ' ' + d.name), h('b', {}, fmt(d.count)));
+      b.addEventListener('click', () => { $('q').value = d.name; renderSearch(); $('result').scrollIntoView({block: 'nearest'}); });
+      found.append(b);
+    }
+    box.append(found);
+    if (!partial.length) return;
+  }
+  const sum = partial.reduce((s, e) => s + e.count, 0);
+  box.append(h('div', {class: 'big'}, h('span', {class: 'num'}, fmt(sum)), h('span', {class: 'txt'}, 'failures across ' + fmt(partial.length) + (partial.length === 1 ? ' test item' : ' test items') + ' containing "' + $('q').value.trim() + '"')));
+  box.append(h('p', {class: 'meta'}, 'Select a test item to see its trend and values.'));
+  const wrap = h('div', {class: 'matches'});
+  for (const entry of partial) {
+    const b = h('button', {type: 'button'}, h('span', {}, entry.name), h('b', {}, fmt(entry.count)));
+    b.addEventListener('click', () => choose(entry));
+    wrap.append(b);
+  }
+  box.append(wrap);
+}
+
+/* ---------- detail: count, trend chart, values ---------- */
+function niceTicks(min, max) {
+  if (min === max) { min -= 1; max += 1; }
+  const rough = (max - min) / 5, mag = Math.pow(10, Math.floor(Math.log10(rough))), norm1 = rough / mag;
+  const step = (norm1 < 1.5 ? 1 : norm1 < 3 ? 2 : norm1 < 7 ? 5 : 10) * mag;
+  const ticks = [];
+  for (let v = Math.floor(min / step) * step; v <= Math.ceil(max / step) * step + step / 1e6; v += step) ticks.push(+v.toFixed(10));
+  return ticks;
+}
+const avgOf = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+/* the readings of one record that count under the current site selection */
+function usedReadings(rec) {
+  return siteFilter ? rec.sites.filter(s => s.site !== null && siteFilter.has(s.site)) : rec.sites;
+}
+const recordAverage = rec => avgOf(usedReadings(rec).map(s => s.value));
+const siteText = rec => usedReadings(rec).map(s => (s.site === null ? '' : 'S' + s.site + ' ') + num(s.value)).join(', ');
+let trendMin = null, trendMax = null, trendFor = null;   // value range typed into the zoom boxes
+function drawTrend(el, recs) {
+  el.replaceChildren();
+  /* Dots sit on the Report Date (the trigger date's day when there is none), like the bars and the daily summary. Records of one day
+     are spread across that day in the order of their trigger time; a record without a trigger time ranks at midday. */
+  const byDay = new Map();
+  for (const r of recs) {
+    const day = reportDay(r);
+    if (!day) continue;
+    const key = dayKey(day);
+    if (!byDay.has(key)) byDay.set(key, {day, list: []});
+    byDay.get(key).list.push({r, rank: r.date instanceof Date && !isNaN(r.date) ? (r.date - day) : 12 * 3600000});
+  }
+  const pts = [];
+  for (const {day, list} of byDay.values()) {
+    list.sort((x, y) => x.rank - y.rank);
+    list.forEach((e, i) => {
+      const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0, 0);
+      at.setTime(at.getTime() + ((i + 0.5) / list.length) * 86400000);
+      const value = recordAverage(e.r);
+      if (value !== null) pts.push({...e.r, trigger: e.r.date, reportOn: day, date: at, value, used: usedReadings(e.r)});
+    });
+  }
+  pts.sort((x, y) => x.date - y.date);
+  if (!pts.length) { el.append(h('div', {class: 'none'}, 'No readings with a Report Date or Trigger Date & Time to plot for this selection.')); return; }
+  const groups = new Map();
+  for (const p of pts) { if (!groups.has(p.device)) groups.set(p.device, []); groups.get(p.device).push(p); }
+  const multi = groups.size > 1;
+  const W = Math.max(el.clientWidth, 280), H = Math.round(Math.min(340, Math.max(260, W * 0.3)));
+  const m = {l: 52, r: 36, t: 14, b: 30}, innerW = W - m.l - m.r, innerH = H - m.t - m.b;
+  const values = pts.map(p => p.value);
+  for (const p of pts) { if (p.usl !== null) values.push(p.usl); if (p.lsl !== null) values.push(p.lsl); }
+  const zoomed = trendMin !== null && trendMax !== null && trendMin < trendMax || (trendMin !== null && trendMax === null) || (trendMax !== null && trendMin === null);
+  let lo = Math.min(...values), hi = Math.max(...values);
+  const autoTicks = niceTicks(lo, hi);
+  if (zoomed) {
+    lo = trendMin !== null ? trendMin : autoTicks[0]; hi = trendMax !== null ? trendMax : autoTicks[autoTicks.length - 1];
+    if (!(lo < hi)) { lo = autoTicks[0]; hi = autoTicks[autoTicks.length - 1]; }
+  }
+  const ticks = zoomed ? niceTicks(lo, hi).filter(v => v >= lo - 1e-9 && v <= hi + 1e-9) : autoTicks;
+  const yMin = zoomed ? lo : ticks[0], yMax = zoomed ? hi : ticks[ticks.length - 1];
+  let t0 = pts[0].date.getTime(), t1 = pts[pts.length - 1].date.getTime();
+  if (t0 === t1) { t0 -= 43200000; t1 += 43200000; }
+  const X = d => m.l + ((d.getTime() - t0) / (t1 - t0)) * innerW;
+  const Y = v => m.t + innerH - ((v - yMin) / (yMax - yMin)) * innerH;
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Trend of the average Fail Reading with USL and LSL, ' + pts.length + ' records.'});
+  for (const v of ticks) {
+    svg.append(svgEl('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: 'grid'}));
+    const t = svgEl('text', {x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end', class: 'axis'});
+    t.textContent = num(v);
+    svg.append(t);
+  }
+  svg.append(svgEl('line', {x1: m.l, x2: W - m.r, y1: m.t + innerH, y2: m.t + innerH, class: 'base'}));
+  const span = t1 - t0, withTime = false;
+  for (let i = 0; i <= 4; i++) {
+    const d = new Date(t0 + span * i / 4);
+    const t = svgEl('text', {x: m.l + innerW * i / 4, y: H - 8, 'text-anchor': i === 0 ? 'start' : i === 4 ? 'end' : 'middle', class: 'axis'});
+    t.textContent = withTime ? short(d) + ' ' + d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) : short(d);
+    svg.append(t);
+  }
+  const stepPath = (list, key) => {
+    const rows = list.filter(p => p[key] !== null);
+    if (!rows.length) return '';
+    let d = 'M' + m.l + ' ' + Y(rows[0][key]);
+    for (const p of rows) d += ' H' + X(p.date) + ' V' + Y(p[key]);
+    return d + ' H' + (W - m.r);
+  };
+  const clip = svgEl('clipPath', {id: 'trendclip'});
+  clip.append(svgEl('rect', {x: m.l, y: m.t, width: innerW, height: innerH}));
+  svg.append(clip);
+  const plot = svgEl('g', {'clip-path': 'url(#trendclip)'});
+  svg.append(plot);
+  for (const [device, list] of groups) {
+    const color = multi ? colorFor(device) : null;
+    const usl = stepPath(list, 'usl'), lsl = stepPath(list, 'lsl');
+    if (usl) plot.append(svgEl('path', {d: usl, fill: 'none', stroke: color || '#C0392B', 'stroke-width': 1.6, 'stroke-dasharray': '7 4'}));
+    if (lsl) plot.append(svgEl('path', {d: lsl, fill: 'none', stroke: color || '#2F6DB5', 'stroke-width': 1.6, 'stroke-dasharray': '2 3'}));
+    if (!multi) {
+      const lastU = list.filter(p => p.usl !== null).pop(), lastL = list.filter(p => p.lsl !== null).pop();
+      if (lastU && lastU.usl >= yMin && lastU.usl <= yMax) { const t = svgEl('text', {x: W - m.r + 4, y: Y(lastU.usl) + 4, class: 'limlab', fill: '#C0392B'}); t.textContent = 'USL'; svg.append(t); }
+      if (lastL && lastL.lsl >= yMin && lastL.lsl <= yMax) { const t = svgEl('text', {x: W - m.r + 4, y: Y(lastL.lsl) + 4, class: 'limlab', fill: '#2F6DB5'}); t.textContent = 'LSL'; svg.append(t); }
+    }
+  }
+  for (const [device, list] of groups) {
+    if (list.length > 1) plot.append(svgEl('polyline', {points: list.map(p => X(p.date) + ',' + Y(p.value)).join(' '), fill: 'none', stroke: colorFor(device), 'stroke-width': 1.5, 'stroke-opacity': .55}));
+  }
+  for (const p of pts) {
+    const dot = svgEl('circle', {cx: X(p.date), cy: Y(p.value), r: 4, fill: colorFor(p.device), class: 'pt'});
+    hover(dot, () => [h('b', {}, num(p.value)), ' average of ' + p.used.length + (p.used.length === 1 ? ' reading' : ' readings'), h('br'), 'Report Date ' + short(p.reportOn), h('br'), p.trigger instanceof Date && !isNaN(p.trigger) ? 'Triggered ' + longStamp(p.trigger) : 'No Trigger Date & Time', h('br'),
+      p.device + (p.lot ? ', lot ' + p.lot : ''), h('br'), (siteText(p) ? siteText(p) + '. ' : '') + 'USL ' + (num(p.usl) || '-') + ', LSL ' + (num(p.lsl) || '-')]);
+    plot.append(dot);
+  }
+  el.append(svg);
+  const outside = pts.filter(p => p.value < yMin || p.value > yMax).length;
+  if (zoomed && outside) el.append(h('p', {class: 'caption'}, fmt(outside) + (outside === 1 ? ' record is' : ' records are') + ' outside the range ' + num(yMin) + ' to ' + num(yMax) + ' and not shown. Select Reset to see all of them.'));
+}
+function renderDetail(box, entry) {
+  const present = new Set(source ? Object.keys(source.columns) : FIELDS.map(f => f.key));
+  const devices = [...entry.devices.entries()].sort((a, b) => b[1] - a[1]);
+  if (deviceFilter && !entry.devices.has(deviceFilter)) deviceFilter = null;
+  const byDevice = entry.recs.filter(r => !deviceFilter || r.device === deviceFilter);
+  const sitesPresent = new Set();
+  for (const r of byDevice) for (const s of r.sites) if (s.site !== null) sitesPresent.add(s.site);
+  if (siteFilter) { siteFilter = new Set([...siteFilter].filter(n => sitesPresent.has(n))); if (!siteFilter.size) siteFilter = null; }
+  const recs = byDevice.filter(r => !siteFilter || usedReadings(r).length);
+  const head = h('div', {class: 'detailhead'}, h('h3', {}, entry.name));
+  const back = h('button', {type: 'button'}, 'Back to top 10');
+  if (cameFrom) back.textContent = 'Back to ' + cameFrom;
+  back.addEventListener('click', () => { const device = cameFrom; selectedKey = null; deviceFilter = null; cameFrom = null; siteFilter = null; $('q').value = device || ''; renderSearch(); if (!device) $('q').focus(); });
+  head.append(back);
+  box.append(head);
+  box.append(h('div', {class: 'big'}, h('span', {class: 'num'}, fmt(recs.length)), h('span', {class: 'txt'}, recs.length === 1 ? 'failure recorded' : 'failures recorded')));
+  const stamps = recs.filter(r => r.date).map(r => r.date);
+  box.append(h('p', {class: 'meta'}, stamps.length ? 'Latest ' + longStamp(new Date(Math.max(...stamps))) + '.' : 'None of these records has a Trigger Date & Time.'));
+  if (devices.length === 1) {
+    box.append(h('div', {class: 'devchips'}, h('span', {class: 'chip static'}, h('span', {class: 'swatch', style: 'background:' + colorFor(devices[0][0]) + ';margin:0 8px 0 12px'}), 'Device ' + devices[0][0])));
+  } else {
+    const chips = h('div', {class: 'devchips', role: 'group', 'aria-label': 'Filter by device'});
+    const make = (label, count, key, color) => {
+      const b = h('button', {type: 'button', 'aria-pressed': String(deviceFilter === key)}, color ? h('span', {class: 'swatch', style: 'background:' + color}) : null, label + ' ', h('b', {}, fmt(count)));
+      b.addEventListener('click', () => { deviceFilter = key; renderSearch(); });
+      return b;
+    };
+    chips.append(make('All devices', entry.count, null, null));
+    for (const [name, count] of devices) chips.append(make(name, count, name, colorFor(name)));
+    box.append(chips);
+  }
+  if (sitesPresent.size) {
+    const row = h('div', {class: 'devchips sites', role: 'group', 'aria-label': 'Filter by site'}, h('span', {class: 'siteslabel'}, 'Sites'));
+    const all = h('button', {type: 'button', 'aria-pressed': String(!siteFilter)}, 'All sites');
+    all.addEventListener('click', () => { siteFilter = null; renderSearch(); });
+    row.append(all);
+    for (let n = 1; n <= 15; n++) {
+      const has = sitesPresent.has(n);
+      const b = h('button', {type: 'button', 'aria-pressed': String(!!siteFilter && siteFilter.has(n)), disabled: !has, title: has ? 'Site ' + n : 'No readings for site ' + n}, String(n));
+      b.addEventListener('click', () => {
+        const next = new Set(siteFilter || []);
+        next.has(n) ? next.delete(n) : next.add(n);
+        siteFilter = next.size ? next : null;
+        renderSearch();
+      });
+      row.append(b);
+    }
+    box.append(row);
+  }
+  if (trendFor !== entry.key) { trendFor = entry.key; trendMin = trendMax = null; }
+  const zoomBox = h('div', {class: 'zoom'}, h('span', {}, 'Zoom the values'));
+  const mk = (label, value) => { const input = h('input', {type: 'number', step: 'any', value: value === null ? '' : String(value), 'aria-label': label, placeholder: label}); return input; };
+  const minIn = mk('Min', trendMin), maxIn = mk('Max', trendMax), bad = h('span', {class: 'bad'}, '');
+  const apply = () => {
+    const a = minIn.value === '' ? null : Number(minIn.value), b = maxIn.value === '' ? null : Number(maxIn.value);
+    if (a !== null && b !== null && a >= b) { bad.textContent = 'Min must be lower than Max.'; return; }
+    trendMin = a; trendMax = b; renderSearch();
+  };
+  minIn.addEventListener('change', apply); maxIn.addEventListener('change', apply);
+  const reset = h('button', {type: 'button'}, 'Reset');
+  reset.addEventListener('click', () => { trendMin = trendMax = null; renderSearch(); });
+  zoomBox.append(minIn, maxIn, reset, bad);
+  box.append(zoomBox);
+  const chart = h('div', {class: 'chart'});
+  box.append(chart);
+  box.append(h('p', {class: 'caption'}, 'Each dot is the average Fail Reading of ' + (siteFilter ? 'the selected sites (' + [...siteFilter].sort((a, b) => a - b).join(', ') + ')' : 'all sites') + ' in one record, placed on its Report Date. The dashed line is USL and the dotted line is LSL' +
+    (devices.length > 1 && !deviceFilter ? '. Colors show the device.' : '.')));
+  drawTrend(chart, recs);
+  const unread = recs.filter(r => recordAverage(r) === null).length;
+  if (unread) box.append(h('p', {class: 'caption'}, fmt(unread) + (unread === 1 ? ' record has' : ' records have') + ' no Fail Reading. ' + (unread === 1 ? 'It is' : 'They are') + ' counted as failures but not plotted.'));
+  const cols = [];
+  for (const f of FIELDS) {
+    if (f.key === 'test' || !present.has(f.key)) continue;
+    if (f.key === 'reading') cols.push({label: 'Average Fail Reading', num: true, get: r => num(recordAverage(r))}, {label: 'Site readings', get: siteText});
+    else cols.push({label: f.label, num: f.kind === 'number', get: r => f.kind === 'date' ? tableStamp(r.date) : f.kind === 'day' ? (reportDay(r) ? dayInput(reportDay(r)) : '') : f.kind === 'number' ? num(r[f.key]) : (r[f.key] ?? '')});
+  }
+  const sorted = [...recs].sort((a, b) => (b.date ? b.date.getTime() : -1) - (a.date ? a.date.getTime() : -1));
+  const shown = sorted.slice(0, 1000);
+  const editButton = r => { const b = h('button', {type: 'button', class: 'rowedit', title: 'Edit this record'}, 'Edit'); b.addEventListener('click', () => openForm(r)); return b; };
+  const table = h('table', {}, h('thead', {}, h('tr', {}, ...cols.map(c => h('th', {}, c.label)), h('th', {}, ''))),
+    h('tbody', {}, ...shown.map(r => h('tr', {}, ...cols.map(c => h('td', {class: c.num ? 'num' : ''}, String(c.get(r)))), h('td', {}, editButton(r))))));
+  box.append(h('p', {class: 'sectionlabel', style: 'font-weight:600;margin:6px 0'}, 'Values' + (recs.length > shown.length ? ' (newest ' + fmt(shown.length) + ' of ' + fmt(recs.length) + ')' : ' (' + fmt(recs.length) + ')')));
+  box.append(h('div', {class: 'tablewrap'}, table));
+}
+$('q').addEventListener('input', () => { selectedKey = null; deviceFilter = null; cameFrom = null; siteFilter = null; renderSearch(); });
+
+/* ---------- copy the chart and its data table as one picture ---------- */
+function inlineStyles(original, clone) {
+  const props = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'font-size', 'font-weight', 'font-family', 'opacity'];
+  const from = [original, ...original.querySelectorAll('*')], to = [clone, ...clone.querySelectorAll('*')];
+  from.forEach((node, i) => {
+    const cs = getComputedStyle(node);
+    to[i].setAttribute('style', props.map(p => p + ':' + cs.getPropertyValue(p)).join(';'));
+  });
+}
+async function chartPicture() {
+  const svg = $('weekChart').querySelector('svg');
+  if (!svg || !lastView) throw new Error('There is no chart to copy yet.');
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  inlineStyles(svg, clone);
+  const chartW = +svg.getAttribute('width'), chartH = +svg.getAttribute('height');
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], {type: 'image/svg+xml;charset=utf-8'}));
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const {bars, series, counts} = lastView;
+  const first = 170, last = 80, cell = 84, rowH = 28, headH = 44, pad = 24;
+  const tableW = first + cell * bars.length + last;
+  const width = Math.max(chartW, tableW) + pad * 2;
+  const title = $('chartTitle').value.trim();
+  const titleH = title ? 44 : 0;
+  const week = weekView, weekH = week ? 58 + (week.total ? headH + rowH * (week.rows.length + 1) : rowH) : 0;
+  const height = pad + titleH + chartH + 16 + headH + rowH * (series.length + 1) + weekH + pad;
+  const scale = Math.max(0.5, Math.min(2, 15000 / width)), canvas = document.createElement('canvas');   // browsers limit canvas size
+  canvas.width = width * scale; canvas.height = height * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, width, height);
+  const font = '"Segoe UI", system-ui, -apple-system, Arial, sans-serif';
+  let y = pad;
+  if (title) { ctx.fillStyle = '#14232C'; ctx.font = '600 22px ' + font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(title, width / 2, y + 20); y += titleH; }
+  ctx.drawImage(image, (width - chartW) / 2, y, chartW, chartH);
+  URL.revokeObjectURL(url);
+  y += chartH + 16;
+  const x0 = (width - tableW) / 2, split = bars.findIndex(b => b.kind === 'day');   // -1 when the chart covers all time
+  const line = (x1, y1, x2, y2, w = 1, c = '#CBD6DB') => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  const colX = i => x0 + first + cell * i;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#14232C'; ctx.font = '600 12.5px ' + font; ctx.textAlign = 'left'; ctx.fillText('Device Type', x0 + 8, y + headH / 2);
+  bars.forEach((b, i) => {
+    ctx.textAlign = 'right'; ctx.fillStyle = '#14232C'; ctx.font = '600 12.5px ' + font; ctx.fillText(b.label + (b.avg ? ' avg' : ''), colX(i) + cell - 8, y + 15);
+    ctx.fillStyle = '#5B6B75'; ctx.font = '10.5px ' + font; ctx.fillText(b.sub, colX(i) + cell - 8, y + 32);
+  });
+  ctx.fillStyle = '#14232C'; ctx.font = '600 12.5px ' + font; ctx.fillText('Total', x0 + tableW - 8, y + headH / 2);
+  line(x0, y + headH, x0 + tableW, y + headH);
+  let ry = y + headH;
+  const drawRow = (name, color, values, total, bold) => {
+    ctx.textBaseline = 'middle';
+    if (color) { ctx.fillStyle = color; ctx.fillRect(x0 + 8, ry + rowH / 2 - 6, 12, 12); }
+    ctx.fillStyle = '#14232C'; ctx.textAlign = 'left'; ctx.font = (bold ? '700 ' : '400 ') + '12.5px ' + font; ctx.fillText(name, x0 + (color ? 28 : 8), ry + rowH / 2);
+    ctx.textAlign = 'right';
+    values.forEach((v, i) => { ctx.fillStyle = v === 0 && !bold ? '#5B6B75' : '#14232C'; ctx.fillText(v ? barText(bars[i], v) : '0', colX(i) + cell - 8, ry + rowH / 2); });
+    ctx.fillStyle = '#14232C'; ctx.font = '700 12.5px ' + font; ctx.fillText(fmt(total), x0 + tableW - 8, ry + rowH / 2);
+    ry += rowH;
+    line(x0, ry, x0 + tableW, ry, 1, bold ? '#CBD6DB' : '#E3EAED');
+  };
+  for (const s of series) drawRow(s.name, s.color, bars.map(b => barValue(b, s.key)), counts.get(s.key) || 0, false);
+  const colTotals = bars.map(b => [...b.counts.values()].reduce((a, c) => a + c, 0));
+  drawRow('Total', null, bars.map(b => barSum(b)), colTotals.reduce((a, c) => a + c, 0), true);
+  if (split >= 0) line(colX(split), y, colX(split), ry, 2);
+  line(x0 + tableW - last, y, x0 + tableW - last, ry, 2);
+  line(x0, y, x0 + tableW, y); line(x0, y, x0, ry); line(x0 + tableW, y, x0 + tableW, ry);
+  if (week) {                                     // the workweek table, with the same numbers as on the screen
+    const text = (t, x, at, align = 'left', weight = 400, size = 12.5, color = '#14232C') => { ctx.textAlign = align; ctx.font = weight + ' ' + size + 'px ' + font; ctx.fillStyle = color; ctx.fillText(t, x, at); };
+    const dayW = week.day ? 84 : 0, w = 600 + dayW, wx = Math.max(pad, Math.min(x0, width - pad - w)), x1 = wx + w, nameX = wx + dayW + 12, avgX = x1 - 210, sumX = x1 - 90, shareX = x1 - 12;
+    let wy = ry + 40;
+    text(week.title, wx, wy, 'left', 600, 16);
+    const titleW = ctx.measureText(week.title).width;
+    text(week.range, wx + titleW + 12, wy + 1, 'left', 400, 12.5, '#5B6B75');
+    wy += 18;
+    if (!week.total) text('No alarms recorded in this workweek.', wx, wy + rowH / 2, 'left', 400, 12.5, '#5B6B75');
+    else {
+      const top = wy;
+      if (week.day) { text(week.day[0], wx + dayW / 2, wy + 15, 'center', 600); text(week.day[1], wx + dayW / 2, wy + 32, 'center', 400, 10.5, '#5B6B75'); }
+      text('Device Type', nameX, wy + headH / 2, 'left', 600); text('Average', avgX, wy + headH / 2, 'right', 600);
+      text('Total Alarm', sumX, wy + headH / 2, 'right', 600); text('Share', shareX, wy + headH / 2, 'right', 600);
+      wy += headH;
+      line(wx, wy, x1, wy);
+      const most = Math.max(...week.rows.map(r => r.n));
+      for (const r of [...week.rows, {name: 'All devices', n: week.total, day: week.dayTotal, sum: true}]) {
+        const mid = wy + rowH / 2, weight = r.sum ? 700 : 400;
+        if (week.day) text(fmt(r.day), wx + dayW / 2, mid, 'center', r.day || r.sum ? 700 : 400, 12.5, r.day || r.sum ? '#14232C' : '#5B6B75');
+        if (r.color) { ctx.fillStyle = r.color; ctx.fillRect(nameX, mid - 6, 12, 12); const bw = Math.max(3, Math.round(r.n / most * 70)); ctx.fillRect(avgX - 40 - bw, mid - 5, bw, 10); }
+        text(r.name, nameX + (r.color ? 20 : 0), mid, 'left', weight);
+        text(avgText(r.n / 7), avgX, mid, 'right', weight); text(fmt(r.n), sumX, mid, 'right', weight); text(Math.round(r.n / week.total * 100) + '%', shareX, mid, 'right', weight);
+        wy += rowH;
+        line(wx, wy, x1, wy, 1, r.sum ? '#CBD6DB' : '#E3EAED');
+      }
+      if (week.day) line(wx + dayW, top, wx + dayW, wy);
+      line(wx, top, x1, top); line(wx, top, wx, wy); line(x1, top, x1, wy);
+    }
+  }
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+async function copyChart() {
+  const button = $('copy');
+  button.disabled = true;
+  try {
+    const blob = await chartPicture();
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+      notice('Chart, data table and workweek table copied as a picture. Paste it into an email, Word or PowerPoint.', 'ok');
+    } catch (error) {
+      const stamp = new Date().toISOString().slice(0, 10);
+      download(blob, 'Device_Trigger_Chart_' + stamp + '.png');
+      notice('Your browser did not allow copying, so the picture was downloaded instead.', 'warn');
+    }
+  } catch (error) {
+    notice(error.message || String(error), 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+$('copy').addEventListener('click', copyChart);
+
+/* ---------- add record form ---------- */
+const dialog = $('addDialog');
+const localInput = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+/* Item numbers restart at 1 every day, so the next number depends on the day of the record. */
+function nextItemNumber(day) {
+  const key = dayKey(day);
+  return records.reduce((m, r) => { const d = reportDay(r); return d && dayKey(d) === key ? Math.max(m, r.n || 0) : m; }, 0) + 1;
+}
+let editing = null;                              // the record being edited, or null when adding
+let itemAuto = true;                             // true while the Item number is still the suggested one
+function openForm(editRec) {
+  editing = editRec || null;
+  itemAuto = true;
+  const present = new Set(source ? Object.keys(source.columns) : FIELDS.map(f => f.key));
+  const grid = $('fgrid');
+  grid.replaceChildren();
+  for (const field of FIELDS) {
+    if (!present.has(field.key)) continue;
+    const id = 'f_' + field.key;
+    const canSkip = field.key === 'date' && present.has('report');   // the Report Date is enough
+    const must = field.required && !canSkip;
+    let input;
+    if (field.kind === 'date') input = h('input', {id, type: 'datetime-local', value: localInput(new Date()), required: must});
+    else if (field.kind === 'day') input = h('input', {id, type: 'date', value: dayInput(dayStart(new Date())), title: 'The day this record belongs to in the daily report. It can differ from the trigger date.'});
+    else if (field.kind === 'number') input = h('input', {id, type: 'number', step: 'any', placeholder: NOTES[field.key] || null, value: field.key === 'n' ? String(nextItemNumber(new Date())) : null, required: field.required});
+    else if (field.area) input = h('textarea', {id, rows: '4', required: field.required, placeholder: 'One line per site, for example:\nSite1: 2.31\nSite4: 2.88\nLeave empty if no reading was captured.'});
+    else input = h('input', {id, type: 'text', autocomplete: 'off', placeholder: NOTES[field.key] || null, required: field.required, list: field.list ? 'dl_' + field.key : null});
+    const label = h('label', {for: id, class: field.wide ? 'wide' : ''}, h('span', {}, field.label, must ? h('span', {class: 'req', 'aria-hidden': 'true'}, ' *') : null, canSkip ? h('span', {class: 'optional'}, ' (can be empty)') : null), input);
+    grid.append(label);
+    if (field.list) {
+      const values = [...new Set(records.map(r => r[field.key]).filter(Boolean))].sort().slice(0, 300);
+      grid.append(h('datalist', {id: 'dl_' + field.key}, ...values.map(v => h('option', {value: v}))));
+    }
+  }
+  const itemBox = $('f_n'), dateBox = $('f_date'), reportBox = $('f_report'), hint = $('addMatch');
+  let reportTouched = false;
+  const formDay = () => {                      // the report day of the record being entered
+    if (reportBox && reportBox.value) { const [y, m, d] = reportBox.value.split('-').map(Number); return new Date(y, m - 1, d); }
+    const t = new Date(dateBox ? dateBox.value : NaN);
+    return isNaN(t) ? null : dayStart(t);
+  };
+  hint.hidden = true;
+  $('addMissing').textContent = columnNote();
+  $('addMissing').hidden = !columnNote();
+  if (!editing && itemBox && dateBox) {
+    /* Details shared by every test item of one Item are filled in once the Item number already exists for that day. */
+    const SHARED = ['device', 'insertion', 'probe', 'tester', 'lot', 'wafer', 'action', 'status'];
+    const edited = new Set(), filled = new Set();
+    let touched = false;
+    for (const key of SHARED) { const box = $('f_' + key); if (box) box.addEventListener('input', () => { edited.add(key); filled.delete(key); }); }
+    const applyMatch = () => {
+      const day = formDay(), n = Number(itemBox.value);
+      const key = day ? dayKey(day) : null;
+      const found = key && itemBox.value.trim() !== '' ? records.filter(r => { const d = reportDay(r); return d && dayKey(d) === key && r.n === n; }) : [];
+      hint.hidden = !found.length;
+      if (found.length) {
+        const base = found[found.length - 1];
+        for (const k of SHARED) {
+          const box = $('f_' + k);
+          if (!box || edited.has(k)) continue;
+          const value = k === 'date' ? (base.date ? localInput(base.date) : '') : (base[k] ?? '');
+          if (value !== '') { box.value = String(value); filled.add(k); }
+        }
+        const tests = [...new Set(found.map(r => r.test).filter(Boolean))];
+        hint.textContent = 'Item ' + n + ' on ' + short(day) + ' already has ' + found.length + (found.length === 1 ? ' test item' : ' test items') +
+          (tests.length ? ' (' + tests.join(', ') + ')' : '') + '. Its shared details were filled in. Enter the new test item, its Sbin, limits and Fail Reading.';
+      } else {
+        for (const k of filled) { const box = $('f_' + k); if (box && k !== 'date') box.value = ''; }
+        filled.clear();
+      }
+    };
+    itemBox.addEventListener('input', () => { touched = true; itemAuto = false; applyMatch(); });
+    dateBox.addEventListener('input', () => {
+      if (reportBox && !reportTouched) { const t = new Date(dateBox.value); if (!isNaN(t)) reportBox.value = dayInput(dayStart(t)); }
+      const day = formDay();
+      if (!touched && day) itemBox.value = String(nextItemNumber(day));
+      applyMatch();
+    });
+    if (reportBox) reportBox.addEventListener('input', () => {
+      reportTouched = true;
+      const day = formDay();
+      if (!touched && day) itemBox.value = String(nextItemNumber(day));
+      applyMatch();
+    });
+  }
+  if (editing) {
+    for (const field of FIELDS) {
+      const box = $('f_' + field.key);
+      if (!box) continue;
+      const v = editing[field.key];
+      box.value = field.kind === 'date' ? (v ? localInput(v) : '') : field.kind === 'day' ? (reportDay(editing) ? dayInput(reportDay(editing)) : '') : v === null || v === undefined || v === '(blank)' ? '' : String(field.key === 'reading' ? editing.reading : v);
+    }
+  }
+  $('addTabs').hidden = !!editing;
+  $('addTitle').textContent = editing ? 'Edit record' : 'Add record';
+  $('saveAdd').textContent = editing ? 'Save changes' : 'Save record';
+  if (editing) $('addSub').textContent = isDemo ? 'Demo mode: the change is made to the sample data on screen only.'
+    : !handle ? 'No editable file is connected, so you will get an updated copy to download.'
+    : 'The change is saved to row ' + editing.row + ' of ' + (source ? source.name : 'the workbook') + '. Close the file in Excel (or let it finish saving) before saving.';
+  else $('addSub').textContent = isDemo || !handle
+    ? (isDemo ? 'Demo mode: the record is added to the sample data on screen only.' : 'No editable file is connected, so you will get an updated copy to download.')
+    : 'The record is added to the first empty row of ' + (source ? source.name : 'the workbook') + '. Close the file in Excel (or let it finish saving) before saving.';
+  $('formError').textContent = '';
+  $('saveAdd').disabled = false;
+  dialog.showModal();
+}
+function collect() {
+  const values = {}, present = new Set(source ? Object.keys(source.columns) : FIELDS.map(f => f.key));
+  for (const field of FIELDS) {
+    if (!present.has(field.key)) continue;
+    const raw = tidyText(field.key, cleanText($('f_' + field.key).value).trim());
+    if (field.kind === 'day') values.report = raw ? (([y, m, d]) => new Date(y, m - 1, d))(raw.split('-').map(Number)) : null;
+    else if (field.kind === 'date') values.date = raw ? (editing && editing.date && raw === localInput(editing.date) ? editing.date : new Date(raw)) : null;
+    else if (field.kind === 'number') values[field.key] = raw === '' ? null : Number(raw);
+    else values[field.key] = raw;
+  }
+  return values;
+}
+function download(blob, name) {
+  const link = h('a', {href: URL.createObjectURL(blob), download: name});
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+}
+$('addForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const values = collect(), error = $('formError');
+  /* a half-typed date or number looks empty to the page, so it must not be saved as empty */
+  const half = FIELDS.filter(f => f.key in values && $('f_' + f.key).validity.badInput).map(f => f.label);
+  if (half.length) { error.textContent = 'Not complete: ' + half.join(', ') + '. Finish typing it' + (half.includes('Trigger Date & Time') ? ' (date and time), or clear it' : ' or clear it') + '.'; return; }
+  const missing = FIELDS.filter(f => f.required && !(f.key === 'date' && 'report' in values) && f.key in values && (values[f.key] === null || values[f.key] === '' || (f.kind === 'date' && isNaN(values.date)))).map(f => f.label);
+  if ('report' in values && !reportDay(values)) missing.unshift('Report Date or Trigger Date & Time');
+  if (missing.length) { error.textContent = 'Fill in: ' + missing.join(', ') + '.'; return; }
+  const wrong = values.reading && readingProblem(values.reading);
+  if (wrong) { error.textContent = 'Fail Reading ' + wrong + ', or leave it empty if no reading was captured.'; return; }
+  const saveButton = $('saveAdd');
+  saveButton.disabled = true;
+  const wasEditing = editing, edit = wasEditing ? {row: wasEditing.row, test: wasEditing.test, device: wasEditing.device, n: wasEditing.n} : null;
+  const keep = {open: !!selectedKey, dev: deviceFilter, sites: siteFilter};
+  const reopen = () => {                          // after an edit, stay on the test item the record belongs to
+    const entry = keep.open ? itemIndex.get(norm(values.test)) : null;
+    if (entry) { selectedKey = entry.key; deviceFilter = keep.dev; siteFilter = keep.sites; $('q').value = entry.name; renderSearch(); }
+  };
+  try {
+    if (handle && !isDemo) {
+      if (await handle.requestPermission({mode: 'readwrite'}) !== 'granted') throw new Error('Permission to edit the workbook was not granted. Nothing was saved.');
+      /* Other people may save to the same workbook. Read the newest copy, apply this record to it, and only write if nobody
+         changed the file in the meantime; otherwise read again and redo it, up to 4 times. */
+      let result, renumbered = null;
+      for (let attempt = 0; ; attempt++) {
+        const {file, buffer} = await readHandleFile();
+        if (!edit && itemAuto && source && 'n' in source.columns && reportDay(values)) {
+          const fresh = (await recordsFromBuffer(buffer)).records, key = dayKey(reportDay(values));
+          const next = fresh.reduce((m, r) => { const d = reportDay(r); return d && dayKey(d) === key ? Math.max(m, r.n || 0) : m; }, 0) + 1;
+          if (values.n !== next) { renumbered = {from: values.n, to: next}; values.n = next; }
+        }
+        result = await appendRow(buffer, values, edit);
+        const writer = await handle.createWritable();
+        await writer.write(result.blob);
+        const now = await handle.getFile();     // someone else (Excel, OneDrive, another person) saved while we worked: do not overwrite their changes
+        if (now.lastModified === file.lastModified && now.size === file.size) { await writer.close(); break; }
+        await writer.abort();
+        if (attempt >= 3) throw new Error('The workbook keeps being changed by someone else, so nothing was written. Wait a moment and try again.');
+        await sleep(400 * (attempt + 1));
+      }
+      dialog.close();
+      await readHandle();
+      if (wasEditing) reopen();
+      const stored = records.some(r => r.row === result.row && norm(r.test) === norm(values.test || ''));
+      if (!stored) { notice('The record was written to row ' + result.row + ', but it could not be found when the file was read back. Open the workbook and check it before adding more data.', 'error'); return; }
+      notice((wasEditing ? 'Record updated in row ' : 'Record saved to row ') + result.row + ' of ' + source.name + '.' +
+        (renumbered ? ' Item number ' + renumbered.from + ' had just been taken by someone else, so this record was saved as Item ' + renumbered.to + '.' : ''), 'ok');
+    } else if (!isDemo && lastFile) {
+      const result = await appendRow(await readPickedFile(lastFile), values, edit);
+      const name = lastFile.name.replace(/\.(xlsx|xlsm)$/i, '') + ' (updated).xlsx';
+      download(result.blob, name);
+      lastFile = new File([result.blob], name);
+      dialog.close();
+      await ingest(lastFile);
+      if (wasEditing) reopen();
+      notice((wasEditing ? 'Record updated. ' : 'Record added. ') + 'Your browser downloaded the updated workbook as "' + name + '". This browser cannot edit the original file.', 'ok');
+    } else {
+      const rec = wasEditing || {row: null, ...Object.fromEntries(FIELDS.map(f => [f.key, f.kind === 'number' ? null : ''])), ...values};
+      Object.assign(rec, values);
+      rec.device = rec.device || '(blank)';
+      rec.sites = parseReadings(rec.reading);
+      if (!wasEditing) records.push(rec);
+      itemRecords = dedupeItems(records);
+      indexItems();
+      dialog.close();
+      render();
+      if (wasEditing) reopen();
+      notice((wasEditing ? 'Record changed' : 'Record added') + ' in the sample data on screen. It is not saved anywhere.', 'ok');
+    }
+  } catch (e) {
+    error.textContent = fileChanged(e) ? CHANGED + ' Nothing was saved.' : e.message || String(e);
+    saveButton.disabled = false;
+  }
+});
+$('cancelAdd').addEventListener('click', () => dialog.close());
+async function reloadKeepingView() {            // re-reads the workbook without throwing the person out of what they are looking at
+  const view = {sel: selectedKey, dev: deviceFilter, site: siteFilter, q: $('q').value, from: cameFrom, hid: new Set(hidden)};
+  await readHandle(true);
+  hidden.clear(); view.hid.forEach(x => hidden.add(x));
+  $('q').value = view.q; selectedKey = view.sel; deviceFilter = view.dev; siteFilter = view.site; cameFrom = view.from;
+  render();
+}
+let refreshing = false;
+async function autoRefresh() {                  // picks up records that other people saved
+  if (refreshing || !handle || isDemo || document.hidden || dialog.open || pasteDialog.open || $('weekDialog').open) return;
+  refreshing = true;
+  try {
+    if (await handle.queryPermission({mode: 'read'}) !== 'granted') return;
+    const file = await handle.getFile();
+    if (loadedStamp === file.lastModified + ':' + file.size) return;
+    await reloadKeepingView();
+    notice('The workbook was changed by someone else, so the dashboard reloaded it at ' + new Date().toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) + '.');
+  } catch (e) { /* the file is busy: try again at the next check */ }
+  finally { refreshing = false; }
+}
+setInterval(autoRefresh, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh(); });
+$('add').addEventListener('click', async () => {
+  if (handle && !isDemo && !refreshing) { refreshing = true; try { await reloadKeepingView(); } catch (e) { /* use what is on screen */ } finally { refreshing = false; } }
+  openPaste();
+});
+
+/* ---------- paste rows: an Excel-style table to add many records at once ---------- */
+const pasteDialog = $('pasteDialog');
+const PASTE_MAX = 500;
+const PASTE_HINTS = {report: '2026-12-24', date: '2026-12-24 14:30', reading: 'Site1: 2.31\nSite4: 2.88'};
+let pasteCols = [];                              // field key of each table column, or null for a column that is skipped
+let pasteRows = [];                              // each row: {cells: [text], raw: [text as pasted, for dates]}
+let pasteDayFirst = false;                       // how 05/06/2026 is read
+const pasteFields = () => FIELDS.filter(f => !source || f.key in source.columns);
+const blankRow = () => ({cells: pasteCols.map(() => ''), raw: pasteCols.map(() => '')});
+const rowEmpty = row => row.cells.every((c, i) => pasteCols[i] === null || !c.trim());
+const isStamp = key => key === 'date' || key === 'report';
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const SLASHED = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/;
+/* Reads the ways Excel and other tables show a date. Returns a Date, or null when it cannot be read for certain. */
+function parseStamp(text, dayFirst) {
+  let s = cleanText(text).replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  if (/^\d{5}(\.\d+)?$/.test(s)) return toDate(Number(s));
+  s = s.replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? /i, '');
+  let y, m, d, rest, hit;
+  if ((hit = s.match(/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/))) { y = +hit[1]; m = +hit[2]; d = +hit[3]; }
+  else if ((hit = s.match(SLASHED))) { y = +hit[3]; [m, d] = dayFirst ? [+hit[2], +hit[1]] : [+hit[1], +hit[2]]; if (m > 12 && d <= 12) [m, d] = [d, m]; }
+  else if ((hit = s.match(/^(\d{1,2})[ \-\/]([a-z]{3})[a-z]*\.?,?(?:[ \-\/](\d{4}|\d{2})(?![\d:]))?/i))) { d = +hit[1]; m = MONTHS.indexOf(hit[2].toLowerCase()) + 1; y = hit[3] ? +hit[3] : null; }
+  else if ((hit = s.match(/^([a-z]{3})[a-z]*\.?[ \-](\d{1,2})(?!\d)(?:,? ?[ \-,](\d{4}|\d{2})(?![\d:]))?/i))) { m = MONTHS.indexOf(hit[1].toLowerCase()) + 1; d = +hit[2]; y = hit[3] ? +hit[3] : null; }
+  else return null;
+  rest = s.slice(hit[0].length).replace(/^(,|T| at)? ?/i, '').trim();
+  let hh = 0, mi = 0, ss = 0;
+  if (rest) {
+    const t = rest.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)? ?([ap])?\.?m?\.?$/i);
+    if (!t) return null;
+    hh = +t[1]; mi = +t[2]; ss = +(t[3] || 0);
+    if (t[4]) { if (hh < 1 || hh > 12) return null; hh = hh % 12 + (t[4].toLowerCase() === 'p' ? 12 : 0); }
+    if (hh > 23 || mi > 59 || ss > 59) return null;
+  }
+  if (y === null) {                              // "24-Dec" has no year: use the latest one that is not in the future
+    const now = new Date(); y = now.getFullYear();
+    if (new Date(y, m - 1, d) > new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) y--;
+  } else if (y < 100) y += 2000;
+  const out = new Date(y, m - 1, d, hh, mi, ss);
+  return m >= 1 && m <= 12 && out.getMonth() === m - 1 && out.getDate() === d && y >= 2000 && y < 2100 ? out : null;
+}
+const tomorrow = () => { const d = dayStart(new Date()); d.setDate(d.getDate() + 1); return d; };
+/* The first pasted or typed date that can be read two ways, like 05/06/2026, unless another date settles the order. */
+function unclearDate() {
+  let found = null, day = false, month = false;
+  for (const row of pasteRows) pasteCols.forEach((key, c) => {
+    const hit = isStamp(key) && row.raw[c].match(SLASHED);
+    if (!hit) return;
+    if (+hit[1] > 12) day = true; else if (+hit[2] > 12) month = true;
+    else if (hit[1] !== hit[2] && +hit[1] !== +hit[2]) found = found || hit[0];
+  });
+  return found && !(day !== month && day === pasteDayFirst) ? found : null;
+}
+const stampText = (d, key) => dayInput(d) + (key === 'date' ? ' ' + two(d.getHours()) + ':' + two(d.getMinutes()) + (d.getSeconds() ? ':' + two(d.getSeconds()) : '') : '');
+
+/* Text copied from Excel: tabs between cells, a new line per row, and quotes around cells that hold several lines. */
+function parseTable(text) {
+  const src = text.replace(/\r\n?/g, '\n'), rows = [[]];
+  let i = 0;
+  while (i <= src.length) {
+    let value = '';
+    if (src[i] === '"') {
+      let j = i + 1, inside = '', closed = false;
+      while (j < src.length) {
+        if (src[j] === '"') { if (src[j + 1] === '"') { inside += '"'; j += 2; continue; } closed = true; j++; break; }
+        inside += src[j++];
+      }
+      if (closed && (j >= src.length || src[j] === '\t' || src[j] === '\n')) { value = inside; i = j; }
+      else { let e = i; while (e < src.length && src[e] !== '\t' && src[e] !== '\n') e++; value = src.slice(i, e); i = e; }
+    } else { let e = i; while (e < src.length && src[e] !== '\t' && src[e] !== '\n') e++; value = src.slice(i, e); i = e; }
+    rows[rows.length - 1].push(value);
+    if (i >= src.length) break;
+    if (src[i] === '\n') { if (i === src.length - 1) break; rows.push([]); }
+    i++;
+  }
+  return rows;
+}
+function parseHtmlTable(html) {                  // tables copied from Word, Outlook or a web page
+  const table = new DOMParser().parseFromString(html, 'text/html').querySelector('table');
+  if (!table) return null;
+  return [...table.rows].map(tr => [...tr.cells].flatMap(td => {
+    const copy = td.cloneNode(true);
+    copy.querySelectorAll('br').forEach(br => br.replaceWith('\u0001'));
+    copy.querySelectorAll('p,div,li').forEach(p => p.append('\u0001'));
+    const text = copy.textContent.replace(/\s+/g, ' ').replace(/ ?\u0001 ?/g, '\n').trim();
+    return [text, ...Array(Math.max(0, (td.colSpan || 1) - 1)).fill('')];
+  }));
+}
+function headerField(text) {
+  const key = headerKey(text);
+  if (!key) return null;
+  const f = FIELDS.find(x => x.key === 'date' ? key.startsWith('trigger') : x.heads.includes(key) || headerKey(x.label) === key);
+  return f ? f.key : null;
+}
+function readClipboard(data) {
+  const plain = data.getData('text/plain') || '', html = data.getData('text/html') || '';
+  const isTable = /<table[\s>]/i.test(html);
+  let rows = parseTable(plain);
+  if (isTable) {
+    const widths = new Set(rows.map(r => r.length)), other = widths.size > 1 || rows[0].length === 1 ? parseHtmlTable(html) : null;
+    if (other && other.length) rows = other;
+  }
+  return {rows, isTable, plain};
+}
+function pasteInto(rowAt, colAt, matrix) {
+  let info = [];
+  matrix = matrix.filter(r => r.some(c => String(c).trim()));
+  if (!matrix.length) return '';
+  const heads = matrix[0].map(headerField), known = heads.filter(Boolean);
+  let target;                                    // table column for each pasted column
+  if (known.length >= 2 && known.length === new Set(known).size && known.length >= matrix[0].filter(c => String(c).trim()).length / 2) {
+    const ignored = [];
+    target = heads.map((key, i) => { const at = key ? pasteCols.indexOf(key) : -1; if (at < 0 && String(matrix[0][i]).trim()) ignored.push(String(matrix[0][i]).replace(/\s+/g, ' ').trim()); return at; });
+    matrix = matrix.slice(1);
+    info.push('The header row was used to match the columns.' + (ignored.length ? ' Not used: ' + ignored.join(', ') + '.' : ''));
+    if (!matrix.length) return 'Only a header row was pasted. Copy the data rows too.';
+  } else {
+    const width = Math.max(...matrix.map(r => r.length));
+    while (pasteCols.length < colAt + width) { pasteCols.push(null); for (const r of pasteRows) { r.cells.push(''); r.raw.push(''); } }
+    target = Array.from({length: width}, (_, i) => colAt + i);
+  }
+  const room = PASTE_MAX - rowAt;
+  if (matrix.length > room) { info.push('Only the first ' + room + ' rows were pasted. Save these first, then paste the rest.'); matrix = matrix.slice(0, room); }
+  /* 24/12/2026 can only be day first, so one such date decides how every date of this paste is read. */
+  let first = false, second = false, slashed = false;
+  matrix.forEach(r => r.forEach((v, i) => {
+    if (target[i] < 0 || !isStamp(pasteCols[target[i]])) return;
+    const hit = String(v).trim().match(SLASHED);
+    if (hit) { slashed = true; if (+hit[1] > 12) first = true; if (+hit[2] > 12) second = true; }
+  }));
+  if (first !== second) pasteDayFirst = first;
+  else if (slashed) {                            // 05/06/2026 fits both: prefer the reading that does not put records in the future
+    const ahead = order => matrix.reduce((n, r) => n + r.filter((v, i) => { const d = target[i] >= 0 && isStamp(pasteCols[target[i]]) && parseStamp(v, order); return d && d > tomorrow(); }).length, 0);
+    const us = ahead(false), eu = ahead(true);
+    if (us !== eu) pasteDayFirst = eu < us;
+  }
+  while (pasteRows.length < rowAt + matrix.length) pasteRows.push(blankRow());
+  matrix.forEach((r, i) => r.forEach((v, c) => { if (target[c] >= 0) setPasteCell(rowAt + i, target[c], String(v)); }));
+  info.unshift(fmt(matrix.length) + (matrix.length === 1 ? ' row' : ' rows') + ' pasted.');
+  return info.join(' ');
+}
+function setPasteCell(r, c, text) {              // dates are rewritten as 2026-12-24 14:30 so you can see how they were read
+  const row = pasteRows[r], key = pasteCols[c];
+  let value = tidyText(key, cleanText(text).trim());
+  row.raw[c] = value;
+  if (isStamp(key)) { const d = parseStamp(value, pasteDayFirst); if (d) value = stampText(d, key); }
+  else if (['usl', 'lsl', 'dut', 'n', 'reading'].includes(key) && /^(n\/?a|none|-+)$/i.test(value)) value = '';
+  row.cells[c] = value;
+}
+function rereadDates() {
+  for (const row of pasteRows) pasteCols.forEach((key, c) => {
+    if (!isStamp(key) || !row.raw[c]) return;
+    const d = parseStamp(row.raw[c], pasteDayFirst);
+    row.cells[c] = d ? stampText(d, key) : row.raw[c];
+  });
+}
+
+/* Turns the filled rows into records and lists what is wrong (errors stop the save) or odd (warnings do not). */
+function checkPaste(existing) {
+  const out = [], errors = [], warnings = [], autoItem = pasteCols.includes('n') || pasteFields().some(f => f.key === 'n');
+  const byItem = new Map(), top = new Map(), sameTest = new Set();
+  const itemKey = (day, n) => dayKey(day) + '|' + n, testKey = (day, r) => itemKey(day, r.n) + '|' + norm(r.device) + '|' + norm(r.test);
+  const note = r => {
+    const day = reportDay(r);
+    if (!day || r.n === null || r.n === undefined) return;
+    top.set(dayKey(day), Math.max(top.get(dayKey(day)) || 0, r.n));
+    if (!byItem.has(itemKey(day, r.n))) byItem.set(itemKey(day, r.n), r.device);
+    sameTest.add(testKey(day, r));
+  };
+  existing.forEach(note);
+  const auto = [];
+  pasteRows.forEach((row, r) => {
+    if (rowEmpty(row)) return;
+    const values = {}, bad = (key, text) => errors.push({r, key, text});
+    for (const f of pasteFields()) values[f.key] = f.kind === 'number' || isStamp(f.key) ? null : '';
+    pasteCols.forEach((key, c) => {
+      if (!key) return;
+      const f = FIELD[key], text = tidyText(key, cleanText(row.cells[c]).trim());
+      if (!text) return;
+      if (/^#{2,}$/.test(text)) return bad(key, 'shows ##### because the column was too narrow in Excel. Widen it there and copy again');
+      if (isStamp(key)) { const d = parseStamp(text, pasteDayFirst); if (d) values[key] = key === 'report' ? dayStart(d) : d; else bad(key, '"' + text.slice(0, 30) + '" is not a date I can read. Use 2026-12-24' + (key === 'date' ? ' 14:30' : '')); }
+      else if (f.kind === 'number') { const n = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN; if (/\d,\d/.test(text)) bad(key, '"' + text.slice(0, 30) + '" has a comma. Use a point for decimals, like 2.31, and no comma in thousands'); else if (isNaN(n)) bad(key, '"' + text.slice(0, 30) + '" is not a number'); else if (key === 'n' && (n < 1 || n % 1)) bad(key, 'must be a whole number from 1'); else values[key] = n; }
+      else { values[key] = text; const wrong = key === 'reading' && readingProblem(text); if (wrong) bad(key, wrong); }
+    });
+    if (!values.device) bad('device', 'is empty');
+    if (!values.test) bad('test', 'is empty');
+    const stampBad = errors.some(e => e.r === r && isStamp(e.key));
+    if (!reportDay(values) && !stampBad) bad(values.date === null ? 'date' : 'report', 'is empty, and so is Report Date. Fill in at least one');
+    else if (!values.date && !stampBad) warnings.push({r, key: 'date', text: 'is empty. The record is counted on its Report Date'});
+    for (const key of ['report', 'date']) if (values[key] && values[key] > tomorrow()) warnings.push({r, key, text: 'is in the future (' + stampText(values[key], key) + '). Check the day and month'});
+    if ('report' in values && !values.report && values.date) values.report = dayStart(values.date);
+    const rec = {r, values};
+    out.push(rec);
+    if (values.n === null) auto.push(rec);
+    else if (reportDay(values)) { const k = dayKey(reportDay(values)); top.set(k, Math.max(top.get(k) || 0, values.n)); }
+  });
+  if (autoItem) for (const rec of auto) {         // rows without an Item number take the next free number of their report day
+    const day = reportDay(rec.values);
+    if (!day) continue;
+    const n = (top.get(dayKey(day)) || 0) + 1;
+    top.set(dayKey(day), n); rec.values.n = n; rec.auto = true;
+  }
+  let before = null;
+  for (const rec of out) {
+    const v = rec.values, day = reportDay(v);
+    if (day && v.n !== null && v.device) {
+      const owner = byItem.get(itemKey(day, v.n));
+      if (v.test && sameTest.has(testKey(day, v))) warnings.push({r: rec.r, key: 'test', text: 'may be a duplicate: Item ' + v.n + ' on ' + short(day) + ' already has ' + v.device + ', ' + v.test});
+      else if (owner !== undefined && norm(owner) !== norm(v.device)) warnings.push({r: rec.r, key: 'n', text: v.n + ' on ' + short(day) + ' is already used by ' + owner});
+      note(v);
+    }
+    if (before && rec.auto && before.auto && v.date && before.values.date && +v.date === +before.values.date && norm(v.device) === norm(before.values.device) && norm(v.lot) === norm(before.values.lot) && norm(v.test) !== norm(before.values.test))
+      warnings.push({r: rec.r, key: 'n', text: 'looks like the same alarm as the row above. Type the same Item number in both rows if it is, or it counts as 2 alarms'});
+    before = rec;
+  }
+  return {list: out, errors, warnings};
+}
+
+function drawPaste() {
+  const table = $('pasteTable'), wide = {reading: 170, action: 190, date: 172, test: 150, dut: 124, probe: 106, insertion: 92, device: 120, report: 108, status: 90};
+  const fields = pasteFields();
+  const head = h('tr', {}, h('th', {class: 'rowno'}, ''), ...pasteCols.map((key, c) => {
+    const pick = h('select', {'aria-label': 'What column ' + (c + 1) + ' holds'}, h('option', {value: ''}, '(skip)'), ...fields.map(f => h('option', {value: f.key}, f.label)));
+    pick.value = key || '';
+    pick.addEventListener('change', () => {
+      const next = pick.value || null, at = next ? pasteCols.indexOf(next) : -1;
+      if (at >= 0) pasteCols[at] = pasteCols[c];   // the two columns trade names, so no field is used twice
+      pasteCols[c] = next;
+      for (let r = 0; r < pasteRows.length; r++) for (const i of [c, at]) if (i >= 0) setPasteCell(r, i, pasteRows[r].raw[i] || pasteRows[r].cells[i]);
+      drawPaste();
+    });
+    return h('th', {class: key ? '' : 'skip', style: 'min-width:' + (wide[key] || 84) + 'px'}, pick);
+  }), h('th', {class: 'rowno'}, ''));
+  table.replaceChildren(h('thead', {}, head), h('tbody', {}, ...pasteRows.map((row, r) => {
+    const cells = row.cells.map((text, c) => {
+      const lines = Math.min(3, text.split('\n').length);
+      const box = h('textarea', {rows: String(lines), spellcheck: 'false', 'data-r': r, 'data-c': c, 'aria-label': (pasteCols[c] ? FIELD[pasteCols[c]].label : 'Skipped column') + ', row ' + (r + 1), wrap: 'off'});
+      box.value = text;
+      return h('td', {class: pasteCols[c] ? '' : 'skip'}, box);
+    });
+    const remove = h('button', {type: 'button', class: 'rowx', 'aria-label': 'Remove row ' + (r + 1), title: 'Remove this row', tabindex: '-1'}, '×');
+    remove.addEventListener('click', () => { pasteRows.splice(r, 1); if (pasteRows.length < 5) pasteRows.push(blankRow()); drawPaste(); });
+    return h('tr', {}, h('td', {class: 'rowno'}, String(r + 1)), ...cells, h('td', {class: 'rowno'}, remove));
+  })));
+  const standard = fields.map(f => f.key);
+  $('pasteReset').hidden = pasteCols.length === standard.length && pasteCols.every((k, i) => k === standard[i]);
+  markPaste();
+}
+function markPaste() {
+  const {list, errors, warnings} = checkPaste(records);
+  const unclear = unclearDate();
+  $('pasteAsk').hidden = !unclear;
+  if (unclear) {
+    const say = order => parseStamp(unclear, order).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'});
+    $('pasteAskText').textContent = 'Check: ' + unclear + ' means';
+    $('pasteDates').options[0].textContent = say(false);
+    $('pasteDates').options[1].textContent = say(true);
+    $('pasteDates').value = pasteDayFirst ? 'dmy' : 'mdy';
+  }
+  const box = (r, c) => $('pasteTable').querySelector('textarea[data-r="' + r + '"][data-c="' + c + '"]');
+  $('pasteTable').querySelectorAll('textarea').forEach(t => { t.classList.remove('bad', 'odd'); t.removeAttribute('title'); t.placeholder = PASTE_HINTS[pasteCols[+t.dataset.c]] || ''; t.classList.toggle('ph', !!t.placeholder); });
+  const firstEmpty = pasteRows.findIndex(rowEmpty);   // the examples show in the first empty row and in the selected cell, so they are not mistaken for data
+  $('pasteTable').querySelectorAll('tbody tr').forEach((tr, r) => tr.classList.toggle('hint', r === firstEmpty));
+  const flag = (items, cls) => items.forEach(e => { const t = box(e.r, pasteCols.indexOf(e.key)); if (t) { t.classList.add(cls); t.title = FIELD[e.key].label + ' ' + e.text + '.'; } });
+  flag(warnings, 'odd'); flag(errors, 'bad');
+  for (const rec of list) if (rec.auto) { const t = box(rec.r, pasteCols.indexOf('n')); if (t) t.placeholder = 'auto ' + rec.values.n; }
+  const lines = items => items.slice(0, 8).map(e => h('li', {}, 'Row ' + (e.r + 1) + ', ' + FIELD[e.key].label + ' ' + e.text + '.')).concat(items.length > 8 ? [h('li', {}, 'and ' + fmt(items.length - 8) + ' more')] : []);
+  $('pasteErrors').hidden = !errors.length;
+  $('pasteErrors').replaceChildren(h('b', {}, fmt(errors.length) + (errors.length === 1 ? ' cell to fix before saving' : ' cells to fix before saving')), h('ul', {}, ...lines(errors)),
+    ...(errors.length >= list.length * 2 && list.length ? [h('p', {}, 'If the values are in the wrong columns, choose the right name at the top of each column, or copy the header row together with your data and paste again.')] : []));
+  $('pasteWarnings').hidden = !warnings.length;
+  $('pasteWarnings').replaceChildren(h('b', {}, 'Please check (you can still save)'), h('ul', {}, ...lines(warnings)));
+  const save = $('savePaste');
+  save.textContent = list.length ? 'Save ' + fmt(list.length) + (list.length === 1 ? ' record' : ' records') : 'Save records';
+  save.disabled = !list.length || errors.length > 0;
+  return {list, errors};
+}
+function resetPaste(clear) {
+  const keys = pasteFields().map(f => f.key);
+  if (clear || !pasteRows.length) { pasteCols = keys; pasteRows = Array.from({length: 5}, blankRow); return; }
+  /* the data stays where it is; only the column names go back to the workbook's order */
+  while (pasteCols.length > keys.length && pasteRows.every(r => !r.cells[pasteCols.length - 1].trim())) { pasteCols.pop(); pasteRows.forEach(r => { r.cells.pop(); r.raw.pop(); }); }
+  while (pasteCols.length < keys.length) { pasteCols.push(null); pasteRows.forEach(r => { r.cells.push(''); r.raw.push(''); }); }
+  pasteCols = pasteCols.map((_, i) => keys[i] || null);
+  for (let r = 0; r < pasteRows.length; r++) pasteCols.forEach((_, c) => setPasteCell(r, c, pasteRows[r].raw[c] || pasteRows[r].cells[c]));
+}
+function openPaste() {
+  const keys = pasteFields().map(f => f.key);
+  if (!pasteRows.length || pasteCols.some(k => k && !keys.includes(k))) resetPaste(true);
+  $('pasteSub').textContent = 'Copy rows in Excel, select the first cell below and press Ctrl+V. ' + (isDemo ? 'Demo mode: records are added to the sample data on screen only.'
+    : !handle ? 'No editable file is connected, so you will get an updated copy to download.' : 'Close ' + (source ? source.name : 'the workbook') + ' in Excel before saving.');
+  $('pasteMissing').textContent = columnNote();
+  $('pasteMissing').hidden = !columnNote();
+  $('pasteInfo').textContent = ''; $('pasteFail').textContent = '';
+  drawPaste();
+  if (!pasteDialog.open) pasteDialog.showModal();
+  focusPaste(0, 0);
+}
+function focusPaste(r, c) { const t = $('pasteTable').querySelector('textarea[data-r="' + r + '"][data-c="' + c + '"]'); if (t) { t.focus(); t.select(); } return !!t; }
+const spot = t => t && t.matches && t.matches('#pasteTable textarea') ? {r: +t.dataset.r, c: +t.dataset.c} : null;
+$('pasteTable').addEventListener('paste', event => {
+  const at = spot(event.target);
+  if (!at) return;
+  const {rows, isTable, plain} = readClipboard(event.clipboardData);
+  const single = rows.length === 1 && rows[0].length === 1;
+  const oneReading = !isTable && !plain.includes('\t') && (FIELD[pasteCols[at.c]] || {}).area;   // site lines copied as plain text belong in one cell
+  if ((single && !isStamp(pasteCols[at.c]) && !plain.startsWith('"')) || oneReading) return;     // let the browser paste into the cell
+  event.preventDefault();
+  $('pasteInfo').textContent = pasteInto(at.r, at.c, rows);
+  $('pasteFail').textContent = '';
+  if (!rowEmpty(pasteRows[pasteRows.length - 1]) && pasteRows.length < PASTE_MAX) pasteRows.push(blankRow());
+  drawPaste();
+  focusPaste(at.r, at.c);
+});
+$('pasteTable').addEventListener('input', event => {
+  const at = spot(event.target);
+  if (!at) return;
+  pasteRows[at.r].cells[at.c] = pasteRows[at.r].raw[at.c] = event.target.value;
+  event.target.rows = Math.min(3, event.target.value.split('\n').length);
+  $('pasteFail').textContent = '';
+  if (at.r === pasteRows.length - 1 && event.target.value.trim() && pasteRows.length < PASTE_MAX) {
+    const start = event.target.selectionStart; pasteRows.push(blankRow()); drawPaste(); focusPaste(at.r, at.c);
+    document.activeElement.setSelectionRange(start, start);
+  } else markPaste();
+});
+$('pasteTable').addEventListener('change', event => {   // leaving a cell tidies its date
+  const at = spot(event.target);
+  if (!at || !isStamp(pasteCols[at.c])) return;
+  setPasteCell(at.r, at.c, event.target.value);
+  event.target.value = pasteRows[at.r].cells[at.c];
+  markPaste();
+});
+$('pasteTable').addEventListener('keydown', event => {
+  const at = spot(event.target);
+  if (!at || event.isComposing) return;
+  const t = event.target, area = (FIELD[pasteCols[at.c]] || {}).area;
+  if (event.key === 'Enter' && (event.altKey || event.shiftKey)) {
+    event.preventDefault();
+    if (area) { t.setRangeText('\n', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', {bubbles: true})); }
+  } else if (event.key === 'Enter') { event.preventDefault(); focusPaste(at.r + 1, at.c); }
+  else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !t.value.includes('\n')) { event.preventDefault(); focusPaste(at.r + (event.key === 'ArrowDown' ? 1 : -1), at.c); }
+});
+$('pasteDates').addEventListener('change', () => { pasteDayFirst = $('pasteDates').value === 'dmy'; rereadDates(); drawPaste(); });
+$('pasteReset').addEventListener('click', () => { resetPaste(false); drawPaste(); });
+$('pasteClear').addEventListener('click', () => { resetPaste(true); $('pasteInfo').textContent = ''; $('pasteFail').textContent = ''; drawPaste(); focusPaste(0, 0); });
+$('cancelPaste').addEventListener('click', () => pasteDialog.close());
+$('toSingle').addEventListener('click', () => { pasteDialog.close(); openForm(); });
+$('toPaste').addEventListener('click', () => { dialog.close(); openPaste(); });
+$('pasteForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if ($('savePaste').disabled) return;
+  const fail = $('pasteFail'), save = $('savePaste');
+  const first = markPaste();
+  if (first.errors.length || !first.list.length) return;
+  save.disabled = true; save.textContent = 'Saving...'; $('pasteForm').inert = true; fail.textContent = '';
+  const expected = first.list.map(x => x.values.n);
+  try {
+    const total = first.list.length, plural = total === 1 ? ' record' : ' records';
+    const done = message => { resetPaste(true); pasteDialog.close(); notice(message, 'ok'); };
+    if (handle && !isDemo) {
+      if (await handle.requestPermission({mode: 'readwrite'}) !== 'granted') throw new Error('Permission to edit the workbook was not granted. Nothing was saved.');
+      let result, list;
+      for (let attempt = 0; ; attempt++) {       // same protection as a single record: never overwrite what someone else just saved
+        const {file, buffer} = await readHandleFile();
+        list = checkPaste((await recordsFromBuffer(buffer)).records).list.map(x => x.values);
+        result = await appendRow(buffer, list);
+        const writer = await handle.createWritable();
+        await writer.write(result.blob);
+        const now = await handle.getFile();
+        if (now.lastModified === file.lastModified && now.size === file.size) { await writer.close(); break; }
+        await writer.abort();
+        if (attempt >= 3) throw new Error('The workbook keeps being changed by someone else, so nothing was written. Wait a moment and try again.');
+        await sleep(400 * (attempt + 1));
+      }
+      const moved = list.some((v, i) => v.n !== expected[i]);
+      done('');
+      await readHandle();
+      const byRow = new Map(records.map(r => [r.row, r]));
+      const lost = list.filter((v, i) => { const r = byRow.get(result.row + i); return !r || norm(r.test) !== norm(v.test) || norm(r.device) !== norm(v.device); }).length;
+      if (lost) { notice(fmt(lost) + ' of ' + fmt(total) + ' records could not be found when the file was read back. Open the workbook and check rows ' + result.row + ' to ' + (result.row + total - 1) + ' before adding more data.', 'error'); return; }
+      notice(fmt(total) + plural + ' saved to ' + (total === 1 ? 'row ' + result.row : 'rows ' + result.row + ' to ' + (result.row + total - 1)) + ' of ' + source.name + '.' +
+        (moved ? ' Some automatic Item numbers changed because someone else had just used them.' : ''), 'ok');
+    } else if (!isDemo && lastFile) {
+      const result = await appendRow(await readPickedFile(lastFile), first.list.map(x => x.values));
+      const name = lastFile.name.replace(/( \(updated\))?\.(xlsx|xlsm)$/i, '') + ' (updated).xlsx';
+      download(result.blob, name);
+      lastFile = new File([result.blob], name);
+      done('');
+      await ingest(lastFile);
+      notice(fmt(total) + plural + ' added. Your browser downloaded the updated workbook as "' + name + '". This browser cannot edit the original file.', 'ok');
+    } else {
+      for (const {values} of first.list) {
+        const rec = {row: null, ...Object.fromEntries(FIELDS.map(f => [f.key, f.kind === 'number' ? null : ''])), ...values};
+        rec.sites = parseReadings(rec.reading);
+        records.push(rec);
+      }
+      itemRecords = dedupeItems(records);
+      indexItems();
+      done(fmt(total) + plural + ' added to the sample data on screen. Nothing is saved to a file.');
+      render();
+    }
+  } catch (e) {
+    fail.textContent = fileChanged(e) ? CHANGED + ' Nothing was saved.' : e.message || String(e);
+  } finally { $('pasteForm').inert = false; if (pasteDialog.open) markPaste(); }
+});
+
+/* ---------- loading data ---------- */
+function show(ready) { $('start').hidden = ready; $('board').hidden = !ready; for (const id of ['add', 'weekBtn', 'copy', 'download']) $(id).hidden = !ready; }
+function apply(list, name, sheet, columns, demo) {
+  records = list; isDemo = demo;
+  source = demo ? null : {name, sheet, columns};
+  hidden.clear(); selectedKey = null; deviceFilter = null; cameFrom = null; siteFilter = null; $('q').value = '';
+  itemRecords = dedupeItems(list);
+  indexItems();
+  const dated = list.filter(r => r.date).length;
+  const when = new Date().toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+  $('source').textContent = demo ? 'Demo data: sample records, not from your workbook.'
+    : name + (sheet ? ', sheet "' + sheet + '"' : '') + '. ' + fmt(list.length) + ' records (' + fmt(itemRecords.length) + ' items) read at ' + when + '.';
+  $('refresh').disabled = demo;
+  const missing = list.length - dated;
+  if (demo) notice('');
+  else if (!list.length) notice('The workbook has the right columns but no records yet. Use Add record to enter the first one.', 'warn');
+  else if (columnNote()) notice(columnNote(), 'warn');
+  else notice('');
+  show(true);
+  render();
+}
+async function ingest(file, buffer, quiet) {
+  if (!quiet) notice('Reading ' + file.name + '...');
+  try {
+    const result = await recordsFromBuffer(buffer || await readPickedFile(file));
+    apply(result.records, file.name, result.sheet, result.columns, false);
+  } catch (error) {
+    notice(error.message || String(error), 'error');
+  }
+}
+async function readHandle(quiet) {
+  if (await handle.queryPermission({mode: 'read'}) !== 'granted' && await handle.requestPermission({mode: 'read'}) !== 'granted') {
+    throw new Error('Permission to read the workbook was not granted.');
+  }
+  const {file, buffer} = await readHandleFile();
+  loadedStamp = file.lastModified + ':' + file.size;
+  await ingest(file, buffer, quiet);
+}
+const db = () => new Promise((resolve, reject) => {
+  const open = indexedDB.open('device-dashboard', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('kv');
+  open.onsuccess = () => resolve(open.result);
+  open.onerror = () => reject(open.error);
+});
+async function kv(mode, key, value) {
+  const database = await db();
+  return new Promise((resolve, reject) => {
+    const store = database.transaction('kv', mode === 'get' ? 'readonly' : 'readwrite').objectStore('kv');
+    const request = mode === 'get' ? store.get(key) : store.put(value, key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function connect() {
+  if (!window.showOpenFilePicker) { $('picker').click(); return; }
+  try {
+    const [chosen] = await showOpenFilePicker({
+      multiple: false,
+      types: [{description: 'Excel workbook', accept: {'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm']}}]
+    });
+    handle = chosen; lastFile = null;
+    $('reconnect').hidden = true;
+    kv('put', 'handle', chosen).catch(() => {});
+    await readHandle();
+  } catch (error) {
+    if (error.name !== 'AbortError') notice(error.message || String(error), 'error');
+  }
+}
+async function refresh() {
+  if (handle) { try { await readHandle(); } catch (error) { notice(error.message, 'error'); } }
+  else $('picker').click();
+}
+$('picker').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  handle = null; lastFile = file;
+  await ingest(file);
+});
+for (const id of ['connect', 'connect2']) $(id).addEventListener('click', connect);
+$('refresh').addEventListener('click', refresh);
+$('reconnect').addEventListener('click', async () => {
+  try { await readHandle(); $('reconnect').hidden = true; } catch (error) { notice(error.message, 'error'); }
+});
+$('weekStart').value = String(weekSettings.start);
+$('weekShift').value = String(weekSettings.shift);
+$('weekStart').addEventListener('change', () => {
+  weekSettings.start = Number($('weekStart').value);
+  try { localStorage.setItem('dashboard-week-start', String(weekSettings.start)); } catch (e) {}
+  render();
+});
+$('weekShift').addEventListener('input', () => {
+  weekSettings.shift = Math.max(-10, Math.min(10, Math.round(Number($('weekShift').value) || 0)));
+  try { localStorage.setItem('dashboard-week-shift', String(weekSettings.shift)); } catch (e) {}
+  render();
+});
+$('chartMode').addEventListener('change', () => { chartMode = $('chartMode').value; weekPick = null; render(); });
+$('asOf').addEventListener('change', () => {
+  const v = $('asOf').value;
+  weekPick = null;
+  if (!v) { chartAsOf = null; render(); return; }
+  const [y, m, d] = v.split('-').map(Number), picked = new Date(y, m - 1, d);
+  chartAsOf = picked.getTime() === dayStart(new Date()).getTime() ? null : picked;
+  render();
+});
+$('asOfToday').addEventListener('click', () => { chartAsOf = null; weekPick = null; render(); });
+$('weekBtn').addEventListener('click', () => $('weekDialog').showModal());
+$('weekDialog').addEventListener('click', event => { if (event.target === $('weekDialog')) $('weekDialog').close(); });
+updateWeekButton();
+const titleBox = $('chartTitle');
+try { titleBox.value = localStorage.getItem('dashboard-chart-title') || ''; } catch (e) {}
+titleBox.addEventListener('input', () => { try { localStorage.setItem('dashboard-chart-title', titleBox.value); } catch (e) {} });
+/* A page left open overnight redraws itself when the date changes, so the bars move on their own. */
+let shownDay = dayStart(new Date()).getTime();
+setInterval(() => {
+  const now = dayStart(new Date()).getTime();
+  if (now !== shownDay) { shownDay = now; if (records.length) render(); }
+}, 30000);
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 120); });
+
+(async function start() {
+  try {
+    const saved = await kv('get', 'handle');
+    if (!saved) return;
+    handle = saved;
+    if (await saved.queryPermission({mode: 'read'}) === 'granted') { await readHandle(); return; }
+    const button = $('reconnect');
+    button.textContent = 'Reconnect ' + saved.name;
+    button.hidden = false;
+    $('connect').classList.remove('primary');
+  } catch (error) { handle = null; }
+})();
+</script>
+</body>
+</html>
